@@ -580,7 +580,7 @@ export const useShareFileAction = (params: ShareListParams) => {
             (file) => !FileHelper.isDirectory(file),
           );
           const urls = filesToDownload.map(({ id, name }) =>
-            sharedMediaUrl(params.id, id, name, true),
+            sharedMediaUrl(params.id, id, name, params.token, true),
           );
           downloadFiles(urls);
           if (filesToDownload.length > 1) {
@@ -594,7 +594,7 @@ export const useShareFileAction = (params: ShareListParams) => {
         case CustomActions.DownloadAsZip.id: {
           const { selectedFilesForAction } = data.state;
           const ids = selectedFilesForAction.map(({ id }) => id);
-          toast.promise(downloadSharedFilesAsZip(params.id, ids), {
+          toast.promise(downloadSharedFilesAsZip(params.id, ids, params.token), {
             loading: "Zipping files...",
             success: "Download starting",
             error: (err: Error) => err?.message || "Failed to create zip",
@@ -605,7 +605,7 @@ export const useShareFileAction = (params: ShareListParams) => {
           const { selectedFiles } = data.state;
           const fileToOpen = selectedFiles[0];
           const { id, name } = fileToOpen!;
-          const url = `vlc://${sharedMediaUrl(params.id, id, name)}`;
+          const url = `vlc://${sharedMediaUrl(params.id, id, name, params.token)}`;
           navigateToExternalUrl(url, false);
           break;
         }
@@ -613,7 +613,7 @@ export const useShareFileAction = (params: ShareListParams) => {
           const { selectedFiles } = data.state;
           const fileToOpen = selectedFiles[0];
           const { id, name } = fileToOpen!;
-          const url = `potplayer://${sharedMediaUrl(params.id, id, name)}`;
+          const url = `potplayer://${sharedMediaUrl(params.id, id, name, params.token)}`;
           navigateToExternalUrl(url, false);
           break;
         }
@@ -622,7 +622,7 @@ export const useShareFileAction = (params: ShareListParams) => {
           const selections = data.state.selectedFilesForAction;
           const clipboardText = selections
             .filter((element) => !FileHelper.isDirectory(element))
-            .map(({ id, name }) => sharedMediaUrl(params.id, id, name, true))
+            .map(({ id, name }) => sharedMediaUrl(params.id, id, name, params.token, true))
             .join("\n");
           navigator.clipboard.writeText(clipboardText);
           break;
@@ -660,7 +660,7 @@ export const useShareFileAction = (params: ShareListParams) => {
           break;
       }
     };
-  }, [params.path, params.id, openTabs]);
+  }, [params.path, params.id, params.token, openTabs]);
 };
 
 export const fileActions = [

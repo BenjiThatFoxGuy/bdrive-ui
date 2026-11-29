@@ -1424,6 +1424,13 @@ export interface components {
             /** @description Optional session token for client identification */
             session: string;
         };
+        /** @description Short-lived credential for a password-protected share. Append token as the shareToken query parameter on file, thumbnail and zip URLs so plain browser requests and server-side image resizers can reach the share without a Basic auth header. */
+        ShareAccess: {
+            /** @description Signed, share-scoped token */
+            token: string;
+            /** @description Token lifetime in seconds */
+            expiresIn: number;
+        };
         ShareUnlock: {
             /**
              * @description Share password
@@ -1594,6 +1601,8 @@ export interface components {
         "FileQuery.type": "folder" | "file";
         /** @description UpdatedAt Filter supports operator eq, gt, lt, gte, lte */
         "FileQuery.updatedAt": string;
+        /** @description Signed token returned by the share unlock endpoint */
+        ShareAccessQuery: string;
         /** @description Items per page */
         "ShareQuery.limit": number;
         /** @description Sort order */
@@ -2719,6 +2728,8 @@ export interface operations {
                 limit?: components["parameters"]["ShareQuery.limit"];
                 /** @description Page number */
                 page?: components["parameters"]["ShareQuery.page"];
+                /** @description Signed token returned by the share unlock endpoint */
+                shareToken?: components["parameters"]["ShareAccessQuery"];
             };
             header?: never;
             path: {
@@ -2752,6 +2763,8 @@ export interface operations {
         parameters: {
             query?: {
                 download?: "0" | "1";
+                /** @description Signed token returned by the share unlock endpoint */
+                shareToken?: components["parameters"]["ShareAccessQuery"];
             };
             header?: never;
             path: {
@@ -2831,12 +2844,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description There is no content to send for this request, but the headers may be useful. */
-            204: {
+            /** @description The request has succeeded. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ShareAccess"];
+                };
             };
             /** @description An unexpected error response. */
             default: {
@@ -2851,7 +2866,10 @@ export interface operations {
     };
     Shares_downloadZipDirect: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Signed token returned by the share unlock endpoint */
+                shareToken?: components["parameters"]["ShareAccessQuery"];
+            };
             header?: never;
             path: {
                 id: string;
@@ -2884,7 +2902,10 @@ export interface operations {
     };
     Shares_downloadZip: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Signed token returned by the share unlock endpoint */
+                shareToken?: components["parameters"]["ShareAccessQuery"];
+            };
             header?: never;
             path: {
                 id: string;

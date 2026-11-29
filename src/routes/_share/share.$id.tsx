@@ -29,10 +29,12 @@ export const Route = createFileRoute("/_share/share/$id")({
         },
       }),
     );
-    const password = JSON.parse(sessionStorage.getItem("password") || "null");
+    const password = JSON.parse(sessionStorage.getItem(`password:${id}`) || "null");
+    const token = JSON.parse(sessionStorage.getItem(`shareToken:${id}`) || "null");
     const queryParams: ShareListParams = {
       id,
       password: password || "",
+      token: token || "",
       path: deps.path || "",
     };
     if (deps.sort) queryParams.sort = deps.sort;

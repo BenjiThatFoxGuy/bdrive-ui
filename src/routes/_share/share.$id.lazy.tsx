@@ -24,7 +24,8 @@ function Component() {
     },
   });
 
-  const [unlockPassword, setUnlockPassword] = useSessionStorage("password", "");
+  const [unlockPassword, setUnlockPassword] = useSessionStorage(`password:${id}`, "");
+  const shareToken = JSON.parse(sessionStorage.getItem(`shareToken:${id}`) || '""') as string;
 
   const [unlocked, setUnlocked] = useState((file.protected && !!unlockPassword) || !file.protected);
 
@@ -32,7 +33,7 @@ function Component() {
     return <ShareAccess id={id} setUnlockPassword={setUnlockPassword} setUnlocked={setUnlocked} />;
   }
 
-  return !file.protected || unlocked ? <SharedFileBrowser password={unlockPassword} /> : null;
+  return !file.protected || unlocked ? <SharedFileBrowser password={unlockPassword} token={shareToken} /> : null;
 }
 
 interface ShareAccessProps {
@@ -53,7 +54,8 @@ function ShareAccess({ id, setUnlocked, setUnlockPassword }: ShareAccessProps) {
   const togglePassword = () => setShowPassword((prev) => !prev);
 
   const unLockMutation = $api.useMutation("post", "/shares/{id}/unlock", {
-    onSuccess: () => {
+    onSuccess: (access) => {
+      sessionStorage.setItem(`shareToken:${id}`, JSON.stringify(access.token));
       setUnlocked(true);
     },
     onError: () => {

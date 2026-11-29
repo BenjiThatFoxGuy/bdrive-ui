@@ -87,6 +87,7 @@ export type ShareListParams = {
   id: string;
   path?: string;
   password?: string;
+  token?: string;
   sort?: string;
   order?: string;
   limit?: number;

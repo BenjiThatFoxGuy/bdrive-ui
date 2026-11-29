@@ -124,11 +124,14 @@ const submitZipForm = (action: string, ids: string[]) =>
 
 export const downloadFilesAsZip = (ids: string[]) => submitZipForm("/api/files/zip", ids);
 
-export const downloadSharedFilesAsZip = (shareId: string, ids: string[]) =>
+export const downloadSharedFilesAsZip = (shareId: string, ids: string[], token = "") => {
+  const url = `/api/shares/${encodeURIComponent(shareId)}/zip`;
+  const withToken = token ? `${url}?shareToken=${encodeURIComponent(token)}` : url;
   // A password-protected share answers with 401 and WWW-Authenticate, which
   // makes the browser put up its own prompt — a form submission can't carry the
   // Authorization header itself.
-  submitZipForm(`/api/shares/${encodeURIComponent(shareId)}/zip`, ids);
+  return submitZipForm(withToken, ids);
+};
 
 export const chainLinks = (path: string) => {
   let pathsoFar = "/";
@@ -253,10 +256,14 @@ export const sharedMediaUrl = (
   shareId: string,
   fileId: string,
   name: string,
+  token = "",
   download = false,
 ) => {
   const url = new URL(window.location.origin);
   url.pathname = `/api/shares/${shareId}/files/${fileId}/${name}`;
+  if (token) {
+    url.searchParams.set("shareToken", token);
+  }
   if (download) {
     url.searchParams.set("download", "1");
   }
