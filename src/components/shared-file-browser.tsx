@@ -44,7 +44,7 @@ const disabledActions = [
   FbActions.DeleteFiles.id,
 ];
 
-export const SharedFileBrowser = memo(({ password }: { password: string }) => {
+export const SharedFileBrowser = memo(({ password, token }: { password: string; token: string }) => {
   const { id } = route.useParams();
 
   const { path, previewId } = route.useSearch();
@@ -60,6 +60,7 @@ export const SharedFileBrowser = memo(({ password }: { password: string }) => {
   const params = {
     id,
     password,
+    token,
     path: path || "",
   };
 
@@ -163,7 +164,7 @@ export const SharedFileBrowser = memo(({ password }: { password: string }) => {
         <FileContextMenu />
       </FileBrowser>
       {modalOperation === FbActions.OpenFiles.id && modalOpen && (
-        <PreviewModal shareId={params.id} files={files} view="shared" path="" />
+        <PreviewModal shareId={params.id} shareToken={token} files={files} view="shared" path="" />
       )}
     </div>
   );

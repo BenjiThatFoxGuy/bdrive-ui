@@ -82,6 +82,7 @@ export const shareQueries = {
           ...(params.sort ? { sort: params.sort } : {}),
           ...(params.order ? { order: params.order } : {}),
           ...(params.limit ? { limit: params.limit } : {}),
+          ...(params.token ? { shareToken: params.token } : {}),
           ...(pageParam ? { page: pageParam } : {}),
         };
         return (
@@ -101,7 +102,7 @@ export const shareQueries = {
           ? undefined
           : lastPage?.meta.currentPage! + 1,
       select: (data) =>
-        data.pages.flatMap((page) => (page?.items ? mapFilesToFb(page?.items, "", params.id) : [])),
+        data.pages.flatMap((page) => (page?.items ? mapFilesToFb(page?.items, "", params.id, params.token) : [])),
     }),
 };
 
@@ -181,7 +182,7 @@ const fetchFiles =
     ).data;
   };
 
-const mapFilesToFb = (files: components["schemas"]["FileList"]["items"], sessionHash: string, shareId?: string) => {
+const mapFilesToFb = (files: components["schemas"]["FileList"]["items"], sessionHash: string, shareId?: string, shareToken?: string) => {
   return files.map((item): FileData => {
     // Zip files are browsable as virtual folders on double-click,
     // but remain regular files for downloads, sharing, etc.
@@ -215,6 +216,9 @@ const mapFilesToFb = (files: components["schemas"]["FileList"]["items"], session
       const thumbUrl = new URL(window.location.origin);
       if (shareId) {
         thumbUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/thumb`;
+        if (shareToken) {
+          thumbUrl.searchParams.set("shareToken", shareToken);
+        }
       } else {
         thumbUrl.pathname = `/api/files/thumb/${item.id!}`;
         thumbUrl.searchParams.set('hash', sessionHash);
@@ -225,9 +229,13 @@ const mapFilesToFb = (files: components["schemas"]["FileList"]["items"], session
       if (settings.resizerHost) {
         let url: string;
         if (shareId) {
-          // Share files use a public endpoint that imgproxy can access without auth
+          // Share files use a public endpoint that imgproxy can access with the
+          // signed share token instead of a Basic auth header.
           const shareUrl = new URL(window.location.origin);
           shareUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/${encodeURIComponent(item.name)}`;
+          if (shareToken) {
+            shareUrl.searchParams.set("shareToken", shareToken);
+          }
           url = shareUrl.toString();
         } else {
           url = mediaUrl(item.id!, item.name, "", sessionHash);

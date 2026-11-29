@@ -116,6 +116,7 @@ export default memo(function PreviewModal({
   files: fileProp,
   session,
   shareId,
+  shareToken,
   path,
   view,
 }: {
@@ -123,6 +124,7 @@ export default memo(function PreviewModal({
   path: string;
   session?: Session;
   shareId?: string;
+  shareToken?: string;
   view: BrowseView;
 }) {
   const [files] = useState(
@@ -191,7 +193,7 @@ export default memo(function PreviewModal({
   const handleClose = useCallback(() => actions.setOpen(false), []);
 
   const assetUrl = shareId
-    ? sharedMediaUrl(shareId, id, name)
+    ? sharedMediaUrl(shareId, id, name, shareToken)
     : mediaUrl(id, name, view === "my-drive" ? path || "/" : fileData?.path!, session?.hash!);
 
   const renderPreview = useCallback(() => {
