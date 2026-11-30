@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import {
@@ -37,6 +37,7 @@ import { useFileUploadStore, useModalStore } from "@/utils/stores";
 
 import { FileOperationModal } from "./modals/file-operation";
 import PreviewModal from "./modals/preview";
+import { FileViewModeObserver } from "./file-view-mode-observer";
 import { Upload } from "./upload";
 import { UploadDropzone } from "./upload/drop-zone";
 import type { BrowseView, FileListParams } from "@/types";
@@ -65,6 +66,11 @@ export const DriveFileBrowser = memo(() => {
 
   const navigate = useNavigate();
 
+  // Thumbnails are only derived/loaded while grid view is active. The
+  // observer reports later view switches from inside the library's provider.
+  const [isGridView, setIsGridView] = useState(defaultViewId === "enable_grid_view");
+  const handleGridModeChange = useCallback((grid: boolean) => setIsGridView(grid), []);
+
   const listRef = useRef<VirtuosoHandle | VirtuosoGridHandle>(null);
 
   const fileBrowserRef = useRef<FileBrowserHandle>(null);
@@ -75,7 +81,7 @@ export const DriveFileBrowser = memo(() => {
     view: view as BrowseView,
     params: search,
   };
-  const queryOptions = fileQueries.list(queryParams, session?.hash);
+  const queryOptions = fileQueries.list(queryParams, session?.hash, isGridView);
 
   const modalOpen = useModalStore((state) => state.open);
 
@@ -93,7 +99,7 @@ export const DriveFileBrowser = memo(() => {
     isFetchNextPageError,
   } = useSuspenseInfiniteQuery(queryOptions);
 
-  const files = useResolvedThumbnails(rawFiles);
+  const files = useResolvedThumbnails(rawFiles, isGridView);
   const middleClick = useMiddleClickFile(files, useOpenFileTabs(queryParams));
   usePreviewFromUrl({
     previewId: search.previewId, files, hasNextPage, isFetchingNextPage,
@@ -236,6 +242,7 @@ export const DriveFileBrowser = memo(() => {
           }
           breakpoint={breakpoint}
         >
+          <FileViewModeObserver onGridModeChange={handleGridModeChange} />
           {view === "my-drive" && <FileNavbar breakpoint={breakpoint} />}
           <FileToolbar className={view !== "my-drive" ? "pt-2" : ""} />
           <FileList

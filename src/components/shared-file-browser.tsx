@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { getRouteApi, useLocation } from "@tanstack/react-router";
 import {
@@ -20,6 +20,7 @@ import { sharefileActions, useShareFileAction } from "@/hooks/use-file-action";
 import { CustomActions } from "@/hooks/use-file-action";
 import { useMiddleClickFile, useOpenFileTabs, usePreviewFromUrl } from "@/hooks/use-file-tabs";
 import { useResolvedThumbnails } from "@/hooks/use-resolved-thumbnails";
+import { FileViewModeObserver } from "./file-view-mode-observer";
 import { useModalStore } from "@/utils/stores";
 import PreviewModal from "./modals/preview";
 import { $api } from "@/utils/api";
@@ -48,6 +49,11 @@ export const SharedFileBrowser = memo(({ password, token }: { password: string; 
   const { id } = route.useParams();
 
   const { path, previewId } = route.useSearch();
+
+  // Thumbnails are only derived/loaded while grid view is active. The
+  // observer reports later view switches from inside the library's provider.
+  const [isGridView, setIsGridView] = useState(defaultViewId === "enable_grid_view");
+  const handleGridModeChange = useCallback((grid: boolean) => setIsGridView(grid), []);
 
   const listRef = useRef<VirtuosoHandle | VirtuosoGridHandle>(null);
 
@@ -80,9 +86,9 @@ export const SharedFileBrowser = memo(({ password, token }: { password: string; 
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useSuspenseInfiniteQuery(shareQueries.list(params));
+  } = useSuspenseInfiniteQuery(shareQueries.list(params, isGridView));
 
-  const files = useResolvedThumbnails(rawFiles);
+  const files = useResolvedThumbnails(rawFiles, isGridView);
   const middleClick = useMiddleClickFile(files, useOpenFileTabs(params));
   usePreviewFromUrl({
     previewId: previewId, files, hasNextPage, isFetchingNextPage,
@@ -153,6 +159,7 @@ export const SharedFileBrowser = memo(({ password, token }: { password: string; 
         defaultFileViewActionId={defaultViewId}
         disableEssentailFileActions={disabledActions}
       >
+        <FileViewModeObserver onGridModeChange={handleGridModeChange} />
         <FileNavbar breakpoint={breakpoint} />
         <FileToolbar className="pt-2" />
         <FileList

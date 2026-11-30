@@ -56,7 +56,11 @@ export const useServerConfig = () => {
 };
 
 export const fileQueries = {
-  list: ({ view, params: { previewId, ...params } }: FileListParams, sessionHash?: string) =>
+  list: (
+    { view, params: { previewId, ...params } }: FileListParams,
+    sessionHash?: string,
+    includeThumbnails = true,
+  ) =>
     infiniteQueryOptions({
       queryKey: ["Files_list", view, params],
       queryFn: fetchFiles({ view, params }),
@@ -67,13 +71,15 @@ export const fileQueries = {
           : lastPage?.meta.currentPage! + 1,
       select: (data) =>
         data.pages.flatMap((page) =>
-          page?.items ? mapFilesToFb(page?.items!, sessionHash as string) : [],
+          page?.items
+            ? mapFilesToFb(page?.items!, sessionHash as string, undefined, undefined, includeThumbnails)
+            : [],
         ),
     }),
 };
 
 export const shareQueries = {
-  list: (params: ShareListParams) =>
+  list: (params: ShareListParams, includeThumbnails = true) =>
     infiniteQueryOptions({
       queryKey: ["Shares_listFiles", params],
       queryFn: async ({ pageParam, signal }) => {
@@ -102,7 +108,11 @@ export const shareQueries = {
           ? undefined
           : lastPage?.meta.currentPage! + 1,
       select: (data) =>
-        data.pages.flatMap((page) => (page?.items ? mapFilesToFb(page?.items, "", params.id, params.token) : [])),
+        data.pages.flatMap((page) =>
+          page?.items
+            ? mapFilesToFb(page?.items, "", params.id, params.token, includeThumbnails)
+            : [],
+        ),
     }),
 };
 
@@ -182,7 +192,13 @@ const fetchFiles =
     ).data;
   };
 
-const mapFilesToFb = (files: components["schemas"]["FileList"]["items"], sessionHash: string, shareId?: string, shareToken?: string) => {
+const mapFilesToFb = (
+  files: components["schemas"]["FileList"]["items"],
+  sessionHash: string,
+  shareId?: string,
+  shareToken?: string,
+  includeThumbnails = true,
+) => {
   return files.map((item): FileData => {
     // Zip files are browsable as virtual folders on double-click,
     // but remain regular files for downloads, sharing, etc.
@@ -210,37 +226,41 @@ const mapFilesToFb = (files: components["schemas"]["FileList"]["items"], session
 
     const { settings } = useSettingsStore.getState();
 
+    // Thumbnail URLs are derived only in grid view. Outside grid no image is
+    // rendered, so deriving them here would only trigger needless generation.
     let thumbnailUrl = "";
-    if ((previewType === "video" || previewType === "psd") && settings.resizerHost) {
-      // Video and PSD thumbnails use the same dedicated backend endpoint.
-      const thumbUrl = new URL(window.location.origin);
-      if (shareId) {
-        thumbUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/thumb`;
-        if (shareToken) {
-          thumbUrl.searchParams.set("shareToken", shareToken);
-        }
-      } else {
-        thumbUrl.pathname = `/api/files/thumb/${item.id!}`;
-        thumbUrl.searchParams.set('hash', sessionHash);
-      }
-      thumbnailUrl = `${settings.resizerHost}/insecure/w:360/plain/${encodeURIComponent(thumbUrl.toString())}`;
-    }
-    if (previewType === "image") {
-      if (settings.resizerHost) {
-        let url: string;
+    if (includeThumbnails) {
+      if ((previewType === "video" || previewType === "psd") && settings.resizerHost) {
+        // Video and PSD thumbnails use the same dedicated backend endpoint.
+        const thumbUrl = new URL(window.location.origin);
         if (shareId) {
-          // Share files use a public endpoint that imgproxy can access with the
-          // signed share token instead of a Basic auth header.
-          const shareUrl = new URL(window.location.origin);
-          shareUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/${encodeURIComponent(item.name)}`;
+          thumbUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/thumb`;
           if (shareToken) {
-            shareUrl.searchParams.set("shareToken", shareToken);
+            thumbUrl.searchParams.set("shareToken", shareToken);
           }
-          url = shareUrl.toString();
         } else {
-          url = mediaUrl(item.id!, item.name, "", sessionHash);
+          thumbUrl.pathname = `/api/files/thumb/${item.id!}`;
+          thumbUrl.searchParams.set("hash", sessionHash);
         }
-        thumbnailUrl = `${settings.resizerHost}/insecure/w:360/plain/${encodeURIComponent(url)}`;
+        thumbnailUrl = `${settings.resizerHost}/insecure/w:360/plain/${encodeURIComponent(thumbUrl.toString())}`;
+      }
+      if (previewType === "image") {
+        if (settings.resizerHost) {
+          let url: string;
+          if (shareId) {
+            // Share files use a public endpoint that imgproxy can access with the
+            // signed share token instead of a Basic auth header.
+            const shareUrl = new URL(window.location.origin);
+            shareUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/${encodeURIComponent(item.name)}`;
+            if (shareToken) {
+              shareUrl.searchParams.set("shareToken", shareToken);
+            }
+            url = shareUrl.toString();
+          } else {
+            url = mediaUrl(item.id!, item.name, "", sessionHash);
+          }
+          thumbnailUrl = `${settings.resizerHost}/insecure/w:360/plain/${encodeURIComponent(url)}`;
+        }
       }
     }
     return {
