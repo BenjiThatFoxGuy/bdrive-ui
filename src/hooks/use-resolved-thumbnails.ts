@@ -85,12 +85,15 @@ function resolveThumb(url: string): Promise<string> {
  */
 export function useResolvedThumbnails<T extends (FileData | null)[]>(
   files: T,
+  enabled?: boolean,
 ): T;
 export function useResolvedThumbnails<T extends (FileData | null)[]>(
   files: T | undefined,
+  enabled?: boolean,
 ): T | undefined;
 export function useResolvedThumbnails<T extends (FileData | null)[]>(
   files: T | undefined,
+  enabled = true,
 ): T | undefined {
   // Track which thumbnail URLs have been confirmed ready.
   const [readyUrls, setReadyUrls] = useState<ReadonlySet<string>>(
@@ -99,7 +102,7 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
   const generationRef = useRef(0);
 
   useEffect(() => {
-    if (!files) return;
+    if (!enabled || !files) return;
     let cancelled = false;
     const gen = ++generationRef.current;
 
@@ -131,7 +134,7 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
     return () => {
       cancelled = true;
     };
-  }, [files]);
+  }, [files, enabled]);
 
   if (!files) return files;
 
@@ -139,6 +142,7 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
   // loading (shows the type icon instead of a broken image placeholder).
   return files.map((file) => {
     if (!file?.thumbnailUrl) return file;
+    if (!enabled) return { ...file, thumbnailUrl: "" };
     if (readyUrls.has(file.thumbnailUrl)) return file;
     // Not ready yet: show the file icon instead of a broken <img>.
     return { ...file, thumbnailUrl: "" };
