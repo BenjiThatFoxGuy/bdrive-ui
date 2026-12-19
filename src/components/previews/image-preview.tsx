@@ -21,7 +21,7 @@ const ImagePreview = ({ name, assetUrl }: ImagePreviewProps) => {
   };
 
   return (
-    <div className="relative w-full h-[calc(100%-2rem)]">
+    <div className="relative w-full h-[calc(100%-2rem)] bg-white">
       {!isLoaded && (
         <IconSvgSpinnerTadpole className={clsx(center, "size-8")} />
       )}
