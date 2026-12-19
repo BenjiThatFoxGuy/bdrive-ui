@@ -28,3 +28,13 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..a432c41123fa51f3eebf3319afe54564
    }
  );
  FileEntryName.displayName = "FileEntryName";
+@@ -3298,7 +3315,8 @@ var GridEntryPreview = React101__default.memo(
+       "div",
+       {
+         className: clsx9(
+-          "flex-grow bg-surface aspect-[16/10] relative overflow-hidden rounded-lg",
++          "flex-grow aspect-[16/10] relative overflow-hidden rounded-lg",
++          thumbnailUrl ? "bg-white" : "bg-surface",
+           className
+         )
+       },
