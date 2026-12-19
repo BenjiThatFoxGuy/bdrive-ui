@@ -32,6 +32,7 @@ import AddIcon from "~icons/material-symbols/add-circle";
 import MaterialSymbolsSmartToy from "~icons/material-symbols/smart-toy";
 import MaterialSymbolsTv from "~icons/material-symbols/tv";
 import IcRoundSecurity from "~icons/ic/round-security";
+import { APIKeysSection } from "./api-keys-section";
 
 const validateBots = (value?: string) => {
   if (value) {
@@ -809,6 +810,8 @@ export const AccountTab = memo(() => {
           ))}
         </div>
       </div>
+
+      <APIKeysSection />
     </div>
   );
 });

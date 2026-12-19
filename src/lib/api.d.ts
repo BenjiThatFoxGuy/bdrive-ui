@@ -559,6 +559,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API keys */
+        get: operations["Users_listApiKeys"];
+        put?: never;
+        /** Create a full-access API key */
+        post: operations["Users_createApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API key */
+        delete: operations["Users_revokeApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/bots": {
         parameters: {
             query?: never;
@@ -969,6 +1004,12 @@ export interface components {
              */
             uploadId?: string;
             /**
+             * @description Finalization state for a durably staged upload
+             * @example accepted
+             * @enum {string}
+             */
+            readonly uploadState?: "accepted" | "finalizing" | "completed" | "failed";
+            /**
              * @description File name
              * @example document.pdf
              */
@@ -1056,6 +1097,71 @@ export interface components {
              * @description Last update time
              */
             updatedAt?: string;
+        };
+        /** @description File metadata */
+        FileCreate: {
+            /**
+             * @description Upload session ID (for multi-part uploads)
+             * @example upload-abc-123
+             */
+            uploadId?: string;
+            /** @description Request durable acceptance with background Telegram finalization. This applies only to unencrypted uploads with complete staged bytes; otherwise the server may finalize synchronously. */
+            asyncFinalize?: boolean;
+            /**
+             * @description File name
+             * @example document.pdf
+             */
+            name: string;
+            /**
+             * @description File type
+             * @example file
+             * @enum {string}
+             */
+            type: "folder" | "file";
+            /** @description File parts */
+            parts?: components["schemas"]["Part"][];
+            /**
+             * @description MIME type
+             * @example application/pdf
+             */
+            mimeType?: string;
+            /**
+             * Format: int64
+             * @description Channel ID
+             * @example 123456789
+             */
+            channelId?: number;
+            /**
+             * @description File or Folder path
+             * @example /documents/2023/
+             */
+            path?: string;
+            /**
+             * @description Parent folder ID
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            parentId?: string;
+            /**
+             * Format: int64
+             * @description File size in bytes
+             * @example 1048576
+             */
+            size?: number;
+            /**
+             * @description Encryption status
+             * @example false
+             */
+            encrypted?: boolean;
+            /**
+             * @description Starred status
+             * @example false
+             */
+            starred?: boolean;
+            /**
+             * @description BLAKE3 tree hash for integrity checking
+             * @example d41d8cd98f00b204e9800998ecf8427e
+             */
+            hash?: string;
         };
         /**
          * @description Delete operation request
@@ -1513,6 +1619,54 @@ export interface components {
              * @description Total number of bytes uploaded
              */
             totalUploaded: number;
+        };
+        /** @description Metadata for a full-access API key. The credential itself is only returned at creation. */
+        UserAPIKey: {
+            /** @description Unique key identifier */
+            id: string;
+            /** @description User-provided name for this key */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Creation timestamp
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Most recent successful API use, if any
+             */
+            lastUsedAt?: string;
+            /** @description IP address recorded on the most recent successful API use */
+            lastUsedIp?: string;
+            /** @description User-Agent recorded on the most recent successful API use */
+            lastUsedUserAgent?: string;
+        };
+        /** @description Name for a new API key */
+        UserAPIKeyCreate: {
+            name: string;
+        };
+        /** @description Full-access API keys. They are not scope-limited; the credential is only returned at creation. */
+        UserAPIKeyCreated: {
+            /** @description Unique key identifier */
+            id: string;
+            /** @description User-provided name for this key */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Creation timestamp
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Most recent successful API use, if any
+             */
+            lastUsedAt?: string;
+            /** @description IP address recorded on the most recent successful API use */
+            lastUsedIp?: string;
+            /** @description User-Agent recorded on the most recent successful API use */
+            lastUsedUserAgent?: string;
+            /** @description Access-token-compatible credential. Store it securely; it is not returned again. */
+            token: string;
         };
         /**
          * @description User configuration for channel and bot settings
@@ -2045,7 +2199,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["File"];
+                "application/json": components["schemas"]["FileCreate"];
             };
         };
         responses: {
@@ -3053,6 +3207,97 @@ export interface operations {
         };
     };
     Uploads_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description There is no content to send for this request, but the headers may be useful. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    Users_listApiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAPIKey"][];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    Users_createApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAPIKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description The request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAPIKeyCreated"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    Users_revokeApiKey: {
         parameters: {
             query?: never;
             header?: never;
