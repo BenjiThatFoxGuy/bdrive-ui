@@ -1,18 +1,22 @@
 import { memo, useEffect, useState } from "react";
-import { Switch } from "@tw-material/react";
 import toast from "react-hot-toast";
 
 import { SettingsSection } from "./settings-section";
 
-type TelegramAccountSettings = {
-  userAccountWrites: boolean;
-  userAccountReads: boolean;
-};
+type AccountMode = "bots-only" | "prefer-user" | "user-only";
+
+type TelegramAccountSettings = { writeMode: AccountMode; readMode: AccountMode };
 
 const defaultSettings: TelegramAccountSettings = {
-  userAccountWrites: false,
-  userAccountReads: false,
+  writeMode: "bots-only",
+  readMode: "bots-only",
 };
+
+const modeOptions: { value: AccountMode; label: string }[] = [
+  { value: "bots-only", label: "Bots first (default)" },
+  { value: "prefer-user", label: "Prefer user account, fall back to bots" },
+  { value: "user-only", label: "User account only" },
+];
 
 export const TelegramAccountTab = memo(() => {
   const [settings, setSettings] = useState(defaultSettings);
@@ -36,7 +40,7 @@ export const TelegramAccountTab = memo(() => {
     };
   }, []);
 
-  const update = async (key: keyof TelegramAccountSettings, value: boolean) => {
+  const update = async (key: keyof TelegramAccountSettings, value: AccountMode) => {
     const next = { ...settings, [key]: value };
     setSaving(true);
     try {
@@ -59,31 +63,37 @@ export const TelegramAccountTab = memo(() => {
     <div className="space-y-4 overflow-y-auto h-full pr-2">
       <SettingsSection
         title="Telegram account routing"
-        description="Instance-wide controls. When enabled, the user's Telegram account is used instead of configured bots for that operation. Both options are off by default."
+        description="Instance-wide routing policy, stored on the server. Read and write choices are independent; bots-first is the default (bot-less accounts still use the signed-in account)."
       >
-        <div className="flex items-center justify-between gap-4 py-3 border-b border-outline-variant/30">
+        <div className="space-y-2 py-3 border-b border-outline-variant/30">
           <div>
-            <p className="font-semibold">Use user account for reads</p>
-            <p className="text-sm text-on-surface-variant">Read file content using the signed-in Telegram account.</p>
+            <p className="font-semibold">File reads</p>
+            <p className="text-sm text-on-surface-variant">Reads try a bot if a user-account failure occurs before response data is sent.</p>
           </div>
-          <Switch
-            size="lg"
-            isSelected={settings.userAccountReads}
-            isDisabled={loading || saving}
-            onChange={(event) => update("userAccountReads", event.target.checked)}
-          />
+          <select
+            aria-label="File read account routing"
+            className="w-full rounded-xl bg-surface-container px-4 py-3 text-on-surface disabled:opacity-50"
+            value={settings.readMode}
+            disabled={loading || saving}
+            onChange={(event) => update("readMode", event.target.value as AccountMode)}
+          >
+            {modeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
         </div>
-        <div className="flex items-center justify-between gap-4 py-3">
+        <div className="space-y-2 py-3">
           <div>
-            <p className="font-semibold">Use user account for writes</p>
-            <p className="text-sm text-on-surface-variant">Upload file content using the signed-in Telegram account.</p>
+            <p className="font-semibold">File writes</p>
+            <p className="text-sm text-on-surface-variant">Writes fall back only when user authentication fails before an upload starts, to avoid duplicate Telegram messages.</p>
           </div>
-          <Switch
-            size="lg"
-            isSelected={settings.userAccountWrites}
-            isDisabled={loading || saving}
-            onChange={(event) => update("userAccountWrites", event.target.checked)}
-          />
+          <select
+            aria-label="File write account routing"
+            className="w-full rounded-xl bg-surface-container px-4 py-3 text-on-surface disabled:opacity-50"
+            value={settings.writeMode}
+            disabled={loading || saving}
+            onChange={(event) => update("writeMode", event.target.value as AccountMode)}
+          >
+            {modeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
         </div>
       </SettingsSection>
     </div>
