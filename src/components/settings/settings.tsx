@@ -25,6 +25,10 @@ const Tabs = [
     icon: CodiconAccount,
   },
   {
+    id: "server",
+    icon: CodiconSettings,
+  },
+  {
     id: "deduplication",
     icon: MdiFileMultipleOutline,
   },
