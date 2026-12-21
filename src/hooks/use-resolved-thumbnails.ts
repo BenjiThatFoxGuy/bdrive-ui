@@ -9,7 +9,7 @@ import type { FileData } from "@tw-material/file-browser";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
-const MAX_RETRIES = 5;
+const MAX_RETRIES = 2;
 const BASE_DELAY_MS = 2_000;
 const MAX_CONCURRENT_PROBES = 4;
 
@@ -17,6 +17,11 @@ type ThumbnailProbe = { url: string; whiteBackground: boolean };
 
 // Successful results are shared between file browser mounts for this session.
 const resolved = new Map<string, ThumbnailProbe>();
+
+// URLs that exhausted all retries. Prevents re-queuing the same broken URL on
+// every effect cycle. Cleared when navigating away from grid view (effect
+// cleanup) so a later visit can retry.
+const failed = new Set<string>();
 
 // One global progress toast covers queued and active thumbnail probes.
 const TOAST_ID = "thumbnail-loading";
@@ -141,7 +146,8 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Thumbna
       }
     }
   }
-  // Failed probes are deliberately not cached as ready. A later grid visit can retry.
+  // Mark as failed so the effect doesn't re-queue this URL on the next cycle.
+  failed.add(url);
   throw lastError;
 }
 
@@ -169,7 +175,9 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
       new Set(
         files
           .map((file) => file?.thumbnailUrl)
-          .filter((url): url is string => !!url && !resolved.has(url)),
+          .filter(
+            (url): url is string => !!url && !resolved.has(url) && !failed.has(url),
+          ),
       ),
     );
     if (pending.length === 0) return;
@@ -188,14 +196,14 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
       controller.signal,
       (_url, state, previous) => updateQueueCounts(state, previous),
     ).then((results) => {
-      const failed = results.filter(
+      const realFailures = results.filter(
         (result) =>
           result.status === "rejected" &&
           !(result.reason instanceof DOMException && result.reason.name === "AbortError"),
       ).length;
-      if (!cancelled && failed > 0) {
+      if (!cancelled && realFailures > 0) {
         toast.error(
-          `${failed} thumbnail${failed === 1 ? "" : "s"} failed to load. Re-enter grid view to retry.`,
+          `${realFailures} thumbnail${realFailures === 1 ? "" : "s"} failed to load. Re-enter grid view to retry.`,
         );
       }
     });
@@ -203,6 +211,8 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
     return () => {
       cancelled = true;
       controller.abort();
+      // Clear the failed set on cleanup so navigating away and back retries.
+      failed.clear();
     };
   }, [files, enabled]);
 
