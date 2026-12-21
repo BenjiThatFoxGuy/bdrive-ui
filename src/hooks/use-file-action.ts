@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { createElement, useCallback } from "react";
 import type { FileListParams, Session, ShareListParams } from "@/types";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -34,7 +34,64 @@ import MaterialSymbolsFolderZip from "~icons/material-symbols/folder-zip-outline
 import { useNavigate } from "@tanstack/react-router";
 import { $api } from "@/utils/api";
 import { canOpenInNewTab } from "@/utils/file-tab-destination";
+import type { DownloadQueueSnapshot } from "@/utils/download-queue";
 import { useOpenFileTabs } from "./use-file-tabs";
+
+const DOWNLOAD_QUEUE_TOAST_ID = "file-download-queue";
+
+function startDownloadQueue(urls: string[]) {
+  if (urls.length === 0) return;
+  const cancelHandle = { cancel: () => {} };
+  const showProgress = (state: DownloadQueueSnapshot) => {
+    toast.custom(
+      () =>
+        createElement(
+          "div",
+          {
+            className:
+              "flex items-center gap-3 rounded-md border border-border bg-background px-4 py-3 text-sm text-foreground shadow-lg",
+          },
+          createElement(
+            "span",
+            { className: "flex-1" },
+            `Starting downloads: ${state.started}/${state.total} sent; ${state.queued} queued`,
+          ),
+          state.queued > 0
+            ? createElement(
+                "button",
+                {
+                  type: "button",
+                  className: "rounded px-2 py-1 font-medium text-primary hover:bg-muted",
+                  onClick: () => cancelHandle.cancel(),
+                },
+                "Cancel queued",
+              )
+            : null,
+        ),
+      { id: DOWNLOAD_QUEUE_TOAST_ID, duration: Number.POSITIVE_INFINITY },
+    );
+  };
+  const queue = downloadFiles(urls, 300, showProgress);
+  cancelHandle.cancel = queue.cancel;
+  void queue.done.then((result) => {
+    toast.dismiss(DOWNLOAD_QUEUE_TOAST_ID);
+    if (result.failed > 0) {
+      toast.error(
+        `${result.failed} download request${result.failed === 1 ? "" : "s"} could not start.`,
+      );
+    } else if (result.cancelled > 0) {
+      toast(
+        `${result.started} download request${result.started === 1 ? "" : "s"} sent; ${result.cancelled} queued.`,
+      );
+    } else {
+      toast.success(
+        `${result.started} download request${result.started === 1 ? "" : "s"} sent to your browser.${
+          result.total > 1 ? " Allow multiple downloads if your browser asks." : ""
+        }`,
+      );
+    }
+  });
+}
 
 export const CustomActions = {
   OpenInNewTab: defineFileAction({
@@ -265,13 +322,7 @@ export const useFileAction = (
           const urls = filesToDownload.map(({ id, name }) =>
             mediaUrl(id, name, search?.path || "", session.hash, true),
           );
-          downloadFiles(urls);
-          if (filesToDownload.length > 1) {
-            toast(
-              "Your browser may block downloads after the first one. Check for a blocked-download notice and allow it to get the rest.",
-              { duration: 6000 },
-            );
-          }
+          startDownloadQueue(urls);
           break;
         }
         case CustomActions.DownloadAsZip.id: {
@@ -582,13 +633,7 @@ export const useShareFileAction = (params: ShareListParams) => {
           const urls = filesToDownload.map(({ id, name }) =>
             sharedMediaUrl(params.id, id, name, params.token, true),
           );
-          downloadFiles(urls);
-          if (filesToDownload.length > 1) {
-            toast(
-              "Your browser may block downloads after the first one. Check for a blocked-download notice and allow it to get the rest.",
-              { duration: 6000 },
-            );
-          }
+          startDownloadQueue(urls);
           break;
         }
         case CustomActions.DownloadAsZip.id: {

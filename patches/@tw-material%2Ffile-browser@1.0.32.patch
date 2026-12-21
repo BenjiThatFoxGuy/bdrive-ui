@@ -1,5 +1,5 @@
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 8cf98bbe1b473945a98c135633093d23b6803593..a432c41123fa51f3eebf3319afe54564d4695201 100644
+index 8cf98bbe1b473945a98c135633093d23b6803593..2b99555597f5b83ac2797dc98ec84b2be82ab144 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -3264,7 +3264,24 @@ var useFileClickHandlers = (file, displayIndex) => {
@@ -28,13 +28,29 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..a432c41123fa51f3eebf3319afe54564
    }
  );
  FileEntryName.displayName = "FileEntryName";
-@@ -3298,7 +3315,8 @@ var GridEntryPreview = React101__default.memo(
+@@ -3290,6 +3307,7 @@ var GridEntryPreview = React101__default.memo(
+     className,
+     color,
+     thumbnailUrl,
++    thumbnailBackground,
+     icon,
+     isDir = false
+   }) => {
+@@ -3298,7 +3316,8 @@ var GridEntryPreview = React101__default.memo(
        "div",
        {
          className: clsx9(
 -          "flex-grow bg-surface aspect-[16/10] relative overflow-hidden rounded-lg",
 +          "flex-grow aspect-[16/10] relative overflow-hidden rounded-lg",
-+          thumbnailUrl ? "bg-white" : "bg-surface",
++          thumbnailUrl && thumbnailBackground === "white" ? "bg-white" : "bg-surface",
            className
          )
        },
+@@ -3339,6 +3358,7 @@ var GridEntry = React101__default.memo(({ file, selected }) => {
+       icon,
+       color,
+       thumbnailUrl,
++      thumbnailBackground: file.thumbnailBackground,
+       isDir
+     }
+   ), /* @__PURE__ */ React101__default.createElement("div", { className: "flex flex-col gap-1 text-sm" }, /* @__PURE__ */ React101__default.createElement("span", null, fileModDateString), /* @__PURE__ */ React101__default.createElement("span", null, fileSizeString || "0 B")));

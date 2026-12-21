@@ -1,5 +1,7 @@
 import type { Session } from "@/types";
 import { partial } from "filesize";
+import { createDownloadQueue } from "./download-queue";
+import type { DownloadQueueSnapshot } from "./download-queue";
 import { useSettingsStore } from "./stores/settings";
 
 export const navigateToExternalUrl = (url: string, shouldOpenNewTab = true) => {
@@ -28,11 +30,11 @@ const triggerDownload = (url: string, name = "") => {
 // an "automatic" download and silently block it until the user grants the
 // site one-time permission to download multiple files - that's a browser
 // security policy we can't bypass from the page.
-export const downloadFiles = (urls: string[], delayMs = 300) => {
-  urls.forEach((url, index) => {
-    setTimeout(() => triggerDownload(url), index * delayMs);
-  });
-};
+export const downloadFiles = (
+  urls: string[],
+  delayMs = 300,
+  onChange?: (snapshot: DownloadQueueSnapshot) => void,
+) => createDownloadQueue(urls, triggerDownload, delayMs, onChange);
 
 // The server streams a zip archive as it builds it, but fetch() can only hand
 // us the finished bytes — buffering a folder-sized download in tab memory, and
