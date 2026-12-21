@@ -60,9 +60,9 @@ const SessionRow = memo(
     const [confirmingAbandon, setConfirmingAbandon] = useState(false);
     const retryDisabled =
       session.status === "pending" &&
-      !!session.nextRetryAt &&
-      new Date(session.nextRetryAt).getTime() > Date.now();
-    const nextRetry = timeUntil(session.nextRetryAt);
+      !!session.nextAttemptAt &&
+      new Date(session.nextAttemptAt).getTime() > Date.now();
+    const nextRetry = timeUntil(session.nextAttemptAt ?? null);
 
     return (
       <div className="flex flex-col gap-2 p-4 rounded-xl bg-surface-container">
@@ -71,11 +71,9 @@ const SessionRow = memo(
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg">📄</span>
             <div className="min-w-0">
-              <p className="font-medium truncate">{session.fileName}</p>
+              <p className="font-medium truncate">{session.uploadId}</p>
               <p className="text-xs text-on-surface-variant">
-                {formatBytes(session.fileSize)} · {session.stagedParts}/
-                {session.totalParts} parts staged
-                {session.encrypted && " · 🔒 encrypted"}
+                {formatBytes(session.totalSize)} · {session.partsCount} staged parts
               </p>
             </div>
           </div>
@@ -255,9 +253,9 @@ export const RecoveryView = memo(() => {
           <h1 className="text-2xl font-semibold">Upload Recovery</h1>
           {data && (
             <p className="text-sm text-on-surface-variant">
-              {data.staging.totalSessions} stuck upload
-              {data.staging.totalSessions !== 1 ? "s" : ""} ·{" "}
-              {formatBytes(data.staging.totalBytes)} staged
+              {data.staging?.totalSessions ?? sessions.length} stuck upload
+              {(data.staging?.totalSessions ?? sessions.length) !== 1 ? "s" : ""} ·{" "}
+              {formatBytes(data.staging?.totalBytes ?? 0)} staged
             </p>
           )}
         </div>
