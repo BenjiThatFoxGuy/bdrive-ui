@@ -52,8 +52,12 @@ const SessionRow = memo(
     session,
     onRetry,
     onAbandon,
+    selected,
+    onSelect,
   }: {
     session: StuckSession;
+    selected: boolean;
+    onSelect: (id: string, selected: boolean) => void;
     onRetry: (id: string) => void;
     onAbandon: (id: string) => void;
   }) => {
@@ -69,6 +73,13 @@ const SessionRow = memo(
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
+            <input
+              type="checkbox"
+              aria-label={`Select upload ${session.uploadId}`}
+              checked={selected}
+              onChange={(event) => onSelect(session.uploadId, event.target.checked)}
+              className="h-4 w-4 accent-primary shrink-0"
+            />
             <span className="text-lg">📄</span>
             <div className="min-w-0">
               <p className="font-medium truncate">{session.uploadId}</p>
@@ -91,22 +102,21 @@ const SessionRow = memo(
         {/* Error */}
         {session.lastError && (
           <p className="text-sm text-error" title={session.lastError}>
-            ⚠ {session.lastError.length > 80 ? `${session.lastError.slice(0, 80)}...` : session.lastError}
+            ⚠{" "}
+            {session.lastError.length > 80
+              ? `${session.lastError.slice(0, 80)}...`
+              : session.lastError}
           </p>
         )}
 
         {/* Info line */}
         <div className="flex items-center gap-3 text-xs text-on-surface-variant">
           <span>Started {timeAgo(session.createdAt)}</span>
-          {nextRetry && session.status !== "failed" && (
-            <span>Next retry: {nextRetry}</span>
-          )}
+          {nextRetry && session.status !== "failed" && <span>Next retry: {nextRetry}</span>}
           {session.status === "failed" && (
             <span className="text-error">Automatic retries exhausted</span>
           )}
-          {session.status === "stuck" && (
-            <span>No error recorded (pre-async failure)</span>
-          )}
+          {session.status === "stuck" && <span>No error recorded (pre-async failure)</span>}
         </div>
 
         {/* Actions */}
@@ -131,9 +141,7 @@ const SessionRow = memo(
           </Button>
           {confirmingAbandon ? (
             <div className="flex items-center gap-2 ml-auto">
-              <span className="text-xs text-error">
-                Delete staged data permanently?
-              </span>
+              <span className="text-xs text-error">Delete staged data permanently?</span>
               <Button
                 variant="text"
                 size="sm"
@@ -176,6 +184,8 @@ export const RecoveryView = memo(() => {
   const [data, setData] = useState<StuckUploadsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"retry" | "abandon" | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -201,49 +211,116 @@ export const RecoveryView = memo(() => {
         await retryUpload(uploadId);
         toast.success("Retry queued");
         refresh();
-      } catch (err) {
+      } catch {
         toast.error(
-          `Retry failed: ${err instanceof Error ? err.message : "unknown"}`,
+          "Retry could not be queued. This did not delete staged data; use Download for manual recovery if retry remains unavailable.",
         );
       }
     },
     [refresh],
   );
 
-  const handleRetryAll = useCallback(async () => {
-    if (!data) return;
-    const eligible = data.sessions.filter((s) => s.status !== "pending");
-    let ok = 0;
-    for (const s of eligible) {
+  const handleRetrySelected = useCallback(async () => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    setBulkAction("retry");
+    let succeeded = 0;
+    let failed = 0;
+    for (const id of ids) {
       try {
-        await retryUpload(s.uploadId);
-        ok++;
+        await retryUpload(id);
+        succeeded++;
       } catch {
-        /* continue */
+        failed++;
       }
     }
-    toast.success(`Retried ${ok}/${eligible.length} sessions`);
+    setBulkAction(null);
+    setSelectedIds(new Set());
+    const message = `Retry queued for ${succeeded}/${ids.length}${failed ? ` · ${failed} failed` : ""}`;
+    if (failed > 0) toast.error(message);
+    else toast.success(message);
     refresh();
-  }, [data, refresh]);
+  }, [selectedIds, refresh]);
+
+  const handleDownloadSelected = useCallback(() => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    // Start every download synchronously within the user gesture. Browsers may
+    // ask once to allow multiple downloads; each response remains an attachment.
+    for (const id of ids) {
+      const link = document.createElement("a");
+      link.href = downloadStagedUrl(id);
+      link.download = "";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+    setSelectedIds(new Set());
+  }, [selectedIds]);
+
+  const handleAbandonSelected = useCallback(async () => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    if (
+      !window.confirm(
+        `Abandon ${ids.length} selected uploads? This permanently deletes their staged data.`,
+      )
+    )
+      return;
+    setBulkAction("abandon");
+    let succeeded = 0;
+    let failed = 0;
+    let bytesFreed = 0;
+    for (const id of ids) {
+      try {
+        const result = await abandonUpload(id);
+        bytesFreed += result.bytesFreed;
+        succeeded++;
+      } catch {
+        failed++;
+      }
+    }
+    setBulkAction(null);
+    setSelectedIds(new Set());
+    const message = `Abandoned ${succeeded}/${ids.length} · freed ${formatBytes(bytesFreed)}${failed ? ` · ${failed} failed` : ""}`;
+    if (failed > 0) toast.error(message);
+    else toast.success(message);
+    refresh();
+  }, [selectedIds, refresh]);
 
   const handleAbandon = useCallback(
     async (uploadId: string) => {
       try {
         const result = await abandonUpload(uploadId);
-        toast.success(
-          `Freed ${formatBytes(result.bytesFreed)} (${result.partsRemoved} parts)`,
-        );
+        toast.success(`Freed ${formatBytes(result.bytesFreed)} (${result.partsRemoved} parts)`);
         refresh();
       } catch (err) {
-        toast.error(
-          `Abandon failed: ${err instanceof Error ? err.message : "unknown"}`,
-        );
+        toast.error(`Abandon failed: ${err instanceof Error ? err.message : "unknown"}`);
       }
     },
     [refresh],
   );
 
   const sessions = data?.sessions ?? [];
+  const allSelected =
+    sessions.length > 0 && sessions.every((session) => selectedIds.has(session.uploadId));
+
+  const handleSelectAll = useCallback(
+    (checked: boolean) => {
+      setSelectedIds(checked ? new Set(sessions.map((session) => session.uploadId)) : new Set());
+    },
+    [sessions],
+  );
+
+  const handleSelect = useCallback((uploadId: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(uploadId);
+      else next.delete(uploadId);
+      return next;
+    });
+  }, []);
 
   return (
     <div className="container max-w-4xl mx-auto p-4 space-y-4">
@@ -260,24 +337,67 @@ export const RecoveryView = memo(() => {
           )}
         </div>
         {sessions.length > 0 && (
-          <Button variant="outlined" size="sm" onPress={handleRetryAll}>
-            Retry All
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm mr-2">
+              <input
+                type="checkbox"
+                aria-label="Select all uploads"
+                checked={allSelected}
+                onChange={(event) => handleSelectAll(event.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Select all
+            </label>
+            <span className="text-xs text-on-surface-variant mr-1">
+              {selectedIds.size} selected
+            </span>
+            <Button
+              variant="outlined"
+              size="sm"
+              isDisabled={selectedIds.size === 0 || bulkAction !== null}
+              onPress={handleDownloadSelected}
+            >
+              Download selected
+            </Button>
+            <Button
+              variant="outlined"
+              size="sm"
+              isDisabled={selectedIds.size === 0 || bulkAction !== null}
+              onPress={handleRetrySelected}
+            >
+              {bulkAction === "retry" ? "Retrying..." : "Retry selected"}
+            </Button>
+            <Button
+              variant="text"
+              size="sm"
+              className="text-error"
+              isDisabled={selectedIds.size === 0 || bulkAction !== null}
+              onPress={handleAbandonSelected}
+            >
+              {bulkAction === "abandon" ? "Abandoning..." : "Abandon selected"}
+            </Button>
+            {selectedIds.size > 0 && (
+              <Button
+                variant="text"
+                size="sm"
+                isDisabled={bulkAction !== null}
+                onPress={() => setSelectedIds(new Set())}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
       {/* Error */}
       {error && (
-        <div className="p-3 rounded-lg bg-error-container/30 text-error text-sm">
-          {error}
-        </div>
+        <div className="p-3 rounded-lg bg-error-container/30 text-error text-sm">{error}</div>
       )}
 
       {/* Loading */}
       {loading && !data && (
-        <div className="text-center py-12 text-on-surface-variant">
-          Loading...
-        </div>
+        <div className="text-center py-12 text-on-surface-variant">Loading...</div>
       )}
 
       {/* Empty */}
@@ -297,6 +417,8 @@ export const RecoveryView = memo(() => {
             <SessionRow
               key={session.uploadId}
               session={session}
+              selected={selectedIds.has(session.uploadId)}
+              onSelect={handleSelect}
               onRetry={handleRetry}
               onAbandon={handleAbandon}
             />
