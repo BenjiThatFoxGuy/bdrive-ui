@@ -2,18 +2,15 @@
 
 export interface StuckSession {
   uploadId: string;
-  fileName: string;
-  fileSize: number;
-  totalParts: number;
-  stagedParts: number;
-  materialisedParts: number;
-  encrypted: boolean;
-  status: "pending" | "retrying" | "failed" | "stuck" | "abandoned";
+  userId: number;
+  fileId?: string;
+  status: "pending" | "retrying" | "failed" | "stuck" | "orphan" | "abandoned";
   attempts: number;
-  lastError: string;
-  nextRetryAt: string | null;
+  lastError?: string;
+  partsCount: number;
+  totalSize: number;
   createdAt: string;
-  fileId: string | null;
+  nextAttemptAt?: string | null;
 }
 
 export interface StuckUploadsResponse {
