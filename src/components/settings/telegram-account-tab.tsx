@@ -1,4 +1,6 @@
 import { memo, useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@tw-material/react";
 import toast from "react-hot-toast";
 
 import { SettingsSection } from "./settings-section";
@@ -19,6 +21,7 @@ const modeOptions: { value: AccountMode; label: string }[] = [
 ];
 
 export const TelegramAccountTab = memo(() => {
+  const navigate = useNavigate();
   const [settings, setSettings] = useState(defaultSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -95,6 +98,18 @@ export const TelegramAccountTab = memo(() => {
             {modeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </div>
+      </SettingsSection>
+      <SettingsSection
+        title="Upload recovery"
+        description="View and recover uploads that failed to materialise to Telegram. Staged file data is preserved on disk until you download or abandon it."
+      >
+        <Button
+          variant="outlined"
+          className="mt-2"
+          onPress={() => navigate({ to: "/recovery" })}
+        >
+          Open Upload Recovery
+        </Button>
       </SettingsSection>
     </div>
   );

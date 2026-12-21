@@ -16,6 +16,7 @@ import { Route as AuthedIndexRouteImport } from "./routes/_authed/index"
 import { Route as ResolveTokenRouteImport } from "./routes/resolve.$token"
 import { Route as AuthedStorageRouteImport } from "./routes/_authed/storage"
 import { Route as AuthedSettingsRouteImport } from "./routes/_authed/settings"
+import { Route as AuthedRecoveryRouteImport } from "./routes/_authed/recovery"
 import { Route as AuthedViewRouteImport } from "./routes/_authed/$view"
 import { Route as AuthLoginRouteImport } from "./routes/_auth/login"
 import { Route as ShareShareIdRouteImport } from "./routes/_share/share.$id"
@@ -55,6 +56,11 @@ const AuthedSettingsRoute = AuthedSettingsRouteImport.update({
   path: "/settings",
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedRecoveryRoute = AuthedRecoveryRouteImport.update({
+  id: "/recovery",
+  path: "/recovery",
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedViewRoute = AuthedViewRouteImport.update({
   id: "/$view",
   path: "/$view",
@@ -81,6 +87,7 @@ const AuthedSettingsTabIdRoute = AuthedSettingsTabIdRouteImport.update({
 export interface FileRoutesByFullPath {
   "/login": typeof AuthLoginRoute
   "/$view": typeof AuthedViewRoute
+  "/recovery": typeof AuthedRecoveryRoute
   "/settings": typeof AuthedSettingsRouteWithChildren
   "/storage": typeof AuthedStorageRoute
   "/resolve/$token": typeof ResolveTokenRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   "/login": typeof AuthLoginRoute
   "/$view": typeof AuthedViewRoute
+  "/recovery": typeof AuthedRecoveryRoute
   "/settings": typeof AuthedSettingsRouteWithChildren
   "/storage": typeof AuthedStorageRoute
   "/resolve/$token": typeof ResolveTokenRoute
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   "/_share": typeof ShareRouteWithChildren
   "/_auth/login": typeof AuthLoginRoute
   "/_authed/$view": typeof AuthedViewRoute
+  "/_authed/recovery": typeof AuthedRecoveryRoute
   "/_authed/settings": typeof AuthedSettingsRouteWithChildren
   "/_authed/storage": typeof AuthedStorageRoute
   "/resolve/$token": typeof ResolveTokenRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
   fullPaths:
     | "/login"
     | "/$view"
+    | "/recovery"
     | "/settings"
     | "/storage"
     | "/resolve/$token"
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
   to:
     | "/login"
     | "/$view"
+    | "/recovery"
     | "/settings"
     | "/storage"
     | "/resolve/$token"
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | "/_share"
     | "/_auth/login"
     | "/_authed/$view"
+    | "/_authed/recovery"
     | "/_authed/settings"
     | "/_authed/storage"
     | "/resolve/$token"
@@ -206,6 +218,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthedSettingsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    "/_authed/recovery": {
+      id: "/_authed/recovery"
+      path: "/recovery"
+      fullPath: "/recovery"
+      preLoaderRoute: typeof AuthedRecoveryRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     "/_authed/$view": {
       id: "/_authed/$view"
       path: "/$view"
@@ -261,6 +280,7 @@ const AuthedSettingsRouteWithChildren = AuthedSettingsRoute._addFileChildren(
 
 interface AuthedRouteChildren {
   AuthedViewRoute: typeof AuthedViewRoute
+  AuthedRecoveryRoute: typeof AuthedRecoveryRoute
   AuthedSettingsRoute: typeof AuthedSettingsRouteWithChildren
   AuthedStorageRoute: typeof AuthedStorageRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
@@ -268,6 +288,7 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedViewRoute: AuthedViewRoute,
+  AuthedRecoveryRoute: AuthedRecoveryRoute,
   AuthedSettingsRoute: AuthedSettingsRouteWithChildren,
   AuthedStorageRoute: AuthedStorageRoute,
   AuthedIndexRoute: AuthedIndexRoute,
