@@ -13,7 +13,7 @@ export const ActivityPanel = memo(() => {
   const opCount = snapshot?.operations?.length ?? 0;
 
   return (
-    <div className="relative">
+    <div className="relative overflow-visible">
       <Button
         isIconOnly
         variant="text"
