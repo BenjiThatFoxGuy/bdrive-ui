@@ -1,5 +1,5 @@
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 8cf98bbe1b473945a98c135633093d23b6803593..2b99555597f5b83ac2797dc98ec84b2be82ab144 100644
+index 8cf98bbe1b473945a98c135633093d23b6803593..956896d9870002c3b38a4a5e87e1e1c60aa86442 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -3264,7 +3264,24 @@ var useFileClickHandlers = (file, displayIndex) => {
@@ -50,7 +50,7 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..2b99555597f5b83ac2797dc98ec84b2b
        icon,
        color,
        thumbnailUrl,
-+      thumbnailBackground: file.thumbnailBackground,
++      thumbnailBackground: file == null ? void 0 : file.thumbnailBackground,
        isDir
      }
    ), /* @__PURE__ */ React101__default.createElement("div", { className: "flex flex-col gap-1 text-sm" }, /* @__PURE__ */ React101__default.createElement("span", null, fileModDateString), /* @__PURE__ */ React101__default.createElement("span", null, fileSizeString || "0 B")));
