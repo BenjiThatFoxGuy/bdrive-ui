@@ -1,5 +1,7 @@
 import { $api } from "@/utils/api";
-import { memo } from "react";
+import { memo, useState } from "react";
+import { Button } from "@tw-material/react";
+import toast from "react-hot-toast";
 import IcRoundDesktopWindows from "~icons/ic/round-desktop-windows";
 import IcRoundDns from "~icons/ic/round-dns";
 import clsx from "clsx";
@@ -8,6 +10,20 @@ import { scrollbarClasses } from "@/utils/classes";
 export const InfoTab = memo(() => {
   const { data: version } = $api.useQuery("get", "/version");
   const uiVersion = import.meta.env.UI_VERSION || "development";
+  const [clearing, setClearing] = useState<string | null>(null);
+
+  const clearCache = async (endpoint: string, label: string) => {
+    setClearing(endpoint);
+    try {
+      const res = await fetch(`/api/settings/cache/${endpoint}/clear`, { method: "POST" });
+      if (!res.ok) throw new Error("failed");
+      toast.success(`${label} cleared`);
+    } catch {
+      toast.error(`Could not clear ${label}`);
+    } finally {
+      setClearing(null);
+    }
+  };
 
   return (
     <div className={clsx("flex flex-col gap-6 p-4 h-full overflow-y-auto", scrollbarClasses)}>
@@ -78,6 +94,61 @@ export const InfoTab = memo(() => {
                 <p className="text-sm text-on-surface-variant">Could not load server version.</p>
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Cache Management */}
+      <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/50">
+        <h3 className="text-xl font-semibold mb-4">Cache Management</h3>
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm font-medium mb-2">Read Cache</p>
+            <p className="text-xs text-on-surface-variant mb-3">
+              Cached file content from Telegram. Clearing forces re-fetches from Telegram on next access.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outlined"
+                size="sm"
+                isDisabled={clearing !== null}
+                onPress={() => clearCache("read-memory", "Read memory cache")}
+              >
+                {clearing === "read-memory" ? "Clearing..." : "Clear Memory"}
+              </Button>
+              <Button
+                variant="outlined"
+                size="sm"
+                isDisabled={clearing !== null}
+                onPress={() => clearCache("read-disk", "Read disk cache")}
+              >
+                {clearing === "read-disk" ? "Clearing..." : "Clear Disk"}
+              </Button>
+            </div>
+          </div>
+          <div className="border-t border-outline-variant/30 pt-4">
+            <p className="text-sm font-medium mb-2">Upload Staging Cache</p>
+            <p className="text-xs text-on-surface-variant mb-3">
+              Staged upload data awaiting materialisation. Only clear if uploads are stuck and you have confirmed the data is not needed.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outlined"
+                size="sm"
+                isDisabled={clearing !== null}
+                onPress={() => clearCache("staging-memory", "Staging memory cache")}
+              >
+                {clearing === "staging-memory" ? "Clearing..." : "Clear Memory"}
+              </Button>
+              <Button
+                variant="outlined"
+                size="sm"
+                isDisabled={clearing !== null}
+                onPress={() => clearCache("staging-disk", "Staging disk cache")}
+              >
+                {clearing === "staging-disk" ? "Clearing..." : "Clear Disk"}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
