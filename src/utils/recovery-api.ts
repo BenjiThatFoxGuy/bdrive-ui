@@ -37,16 +37,16 @@ async function jsonOrThrow<T>(res: Response): Promise<T> {
 }
 
 export async function fetchStuckUploads(): Promise<StuckUploadsResponse> {
-  return jsonOrThrow(await fetch("/api/uploads/stuck", { headers }));
+  return jsonOrThrow(await fetch("/api/uploads/recovery/stuck", { headers }));
 }
 
 export function downloadStagedUrl(uploadId: string): string {
-  return `/api/uploads/${encodeURIComponent(uploadId)}/download`;
+  return `/api/uploads/recovery/${encodeURIComponent(uploadId)}/download`;
 }
 
 export async function retryUpload(uploadId: string): Promise<StuckSession> {
   return jsonOrThrow(
-    await fetch(`/api/uploads/${encodeURIComponent(uploadId)}/retry`, {
+    await fetch(`/api/uploads/recovery/${encodeURIComponent(uploadId)}/retry`, {
       method: "POST",
       headers,
     }),
@@ -57,7 +57,7 @@ export async function abandonUpload(
   uploadId: string,
 ): Promise<AbandonResponse> {
   return jsonOrThrow(
-    await fetch(`/api/uploads/${encodeURIComponent(uploadId)}/abandon`, {
+    await fetch(`/api/uploads/recovery/${encodeURIComponent(uploadId)}/abandon`, {
       method: "POST",
       headers,
     }),
