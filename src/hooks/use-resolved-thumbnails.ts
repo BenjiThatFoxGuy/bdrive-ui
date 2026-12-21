@@ -6,16 +6,19 @@
  * browser re-renders just the affected entries.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { hasEnclosedTransparency } from "@/utils/transparent-interior";
 import type { FileData } from "@tw-material/file-browser";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 const MAX_RETRIES = 5;
 const BASE_DELAY_MS = 2_000;
 
+type ThumbnailProbe = { url: string; whiteBackground: boolean };
+
 // Session-wide caches shared across every file browser instance.
-const resolved = new Map<string, string>();
-const inflight = new Map<string, Promise<string>>();
+const resolved = new Map<string, ThumbnailProbe>();
+const inflight = new Map<string, Promise<ThumbnailProbe>>();
 
 // Shared non-dismissible toast for thumbnail loading.
 const TOAST_ID = "thumbnail-loading";
@@ -24,41 +27,76 @@ let pendingCount = 0;
 function updateLoadingToast() {
   if (pendingCount > 0) {
     toast.loading(
-      pendingCount === 1
-        ? "Generating 1 thumbnail..."
-        : `Generating ${pendingCount} thumbnails...`,
-      { id: TOAST_ID, duration: Infinity },
+      pendingCount === 1 ? "Generating 1 thumbnail..." : `Generating ${pendingCount} thumbnails...`,
+      { id: TOAST_ID, duration: Number.POSITIVE_INFINITY },
     );
   } else {
     toast.dismiss(TOAST_ID);
   }
 }
 
-function probeImage(url: string): Promise<string> {
-  return new Promise<string>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(url);
-    img.onerror = () => reject(new Error("not ready"));
-    img.src = url;
+function probeImage(url: string): Promise<ThumbnailProbe> {
+  return new Promise<ThumbnailProbe>((resolve, reject) => {
+    const load = (cors: boolean) => {
+      const img = new Image();
+      if (cors) img.crossOrigin = "anonymous";
+      img.onload = () => {
+        let whiteBackground = false;
+        try {
+          const width = img.naturalWidth;
+          const height = img.naturalHeight;
+          if (width > 0 && height > 0) {
+            const scale = Math.min(1, 128 / Math.max(width, height));
+            const sampleWidth = Math.max(1, Math.round(width * scale));
+            const sampleHeight = Math.max(1, Math.round(height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = sampleWidth;
+            canvas.height = sampleHeight;
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            if (context) {
+              context.drawImage(img, 0, 0, sampleWidth, sampleHeight);
+              whiteBackground = hasEnclosedTransparency(
+                context.getImageData(0, 0, sampleWidth, sampleHeight).data,
+                sampleWidth,
+                sampleHeight,
+              );
+            }
+          }
+        } catch {
+          // Cross-origin image data may be unreadable. Keep the ordinary
+          // thumbnail visible and fall back to the normal surface background.
+        }
+        resolve({ url, whiteBackground });
+      };
+      img.onerror = () => {
+        if (cors) {
+          // A CORS-less resizer still displays as an ordinary <img>. Retry the
+          // readiness probe without CORS, but don't try to inspect its pixels.
+          load(false);
+        } else {
+          reject(new Error("not ready"));
+        }
+      };
+      img.src = url;
+    };
+    load(true);
   });
 }
 
-async function fetchWithRetry(url: string): Promise<string> {
+async function fetchWithRetry(url: string): Promise<ThumbnailProbe> {
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     try {
       return await probeImage(url);
     } catch {
       if (attempt < MAX_RETRIES - 1) {
-        await new Promise((r) =>
-          setTimeout(r, BASE_DELAY_MS * 2 ** attempt),
-        );
+        await new Promise((r) => setTimeout(r, BASE_DELAY_MS * 2 ** attempt));
       }
     }
   }
-  return url;
+  return { url, whiteBackground: false };
 }
 
-function resolveThumb(url: string): Promise<string> {
+function resolveThumb(url: string): Promise<ThumbnailProbe> {
   const cached = resolved.get(url);
   if (cached) return Promise.resolve(cached);
 
@@ -96,9 +134,7 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
   enabled = true,
 ): T | undefined {
   // Track which thumbnail URLs have been confirmed ready.
-  const [readyUrls, setReadyUrls] = useState<ReadonlySet<string>>(
-    () => new Set(resolved.keys()),
-  );
+  const [readyUrls, setReadyUrls] = useState<ReadonlySet<string>>(() => new Set(resolved.keys()));
   const generationRef = useRef(0);
 
   useEffect(() => {
@@ -120,9 +156,9 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
       resolveThumb(url).then((result) => {
         if (cancelled || gen !== generationRef.current) return;
         setReadyUrls((prev) => {
-          if (prev.has(result)) return prev;
+          if (prev.has(result.url)) return prev;
           const next = new Set(prev);
-          next.add(result);
+          next.add(result.url);
           return next;
         });
       }),
@@ -142,9 +178,15 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
   // loading (shows the type icon instead of a broken image placeholder).
   return files.map((file) => {
     if (!file?.thumbnailUrl) return file;
-    if (!enabled) return { ...file, thumbnailUrl: "" };
-    if (readyUrls.has(file.thumbnailUrl)) return file;
+    if (!enabled) return { ...file, thumbnailUrl: "", thumbnailBackground: "surface" } as T[number];
+    if (readyUrls.has(file.thumbnailUrl)) {
+      const probe = resolved.get(file.thumbnailUrl);
+      return {
+        ...file,
+        thumbnailBackground: probe?.whiteBackground ? "white" : "surface",
+      } as T[number];
+    }
     // Not ready yet: show the file icon instead of a broken <img>.
-    return { ...file, thumbnailUrl: "" };
+    return { ...file, thumbnailUrl: "", thumbnailBackground: "surface" } as T[number];
   }) as T;
 }
