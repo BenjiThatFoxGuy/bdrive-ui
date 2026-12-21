@@ -225,6 +225,18 @@ export const CustomActions = {
       icon: IconMaterialSymbolsInfo,
     },
   } as const),
+
+  PreloadToCache: defineFileAction({
+    id: "preload_to_cache",
+    requiresSelection: true,
+    button: {
+      name: "Preload to Cache",
+      contextMenu: true,
+      toolbar: false,
+      group: "More",
+      icon: IconMaterialSymbolsStar,
+    },
+  } as const),
 };
 
 type FbActionFullUnion =
@@ -447,6 +459,56 @@ export const useFileAction = (
             open: true,
             operation: CustomActions.ShowFileInfo.id,
             currentFile: data.state.selectedFiles[0],
+          });
+          break;
+        }
+
+        case CustomActions.PreloadToCache.id: {
+          const selections = data.state.selectedFilesForAction;
+          const fileIds = selections.map(({ id }) => id);
+          const folderIds = selections
+            .filter((f) => FileHelper.isDirectory(f))
+            .map(({ id }) => id);
+          const plainFileIds = selections
+            .filter((f) => !FileHelper.isDirectory(f))
+            .map(({ id }) => id);
+
+          let totalQueued = 0;
+          const promises: Promise<void>[] = [];
+          if (plainFileIds.length > 0) {
+            promises.push(
+              fetch("/api/cache/preload", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fileIds: plainFileIds }),
+              })
+                .then((r) => r.json())
+                .then((r: { queued: number }) => {
+                  totalQueued += r.queued;
+                }),
+            );
+          }
+          for (const folderId of folderIds) {
+            promises.push(
+              fetch("/api/cache/preload", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ folderId }),
+              })
+                .then((r) => r.json())
+                .then((r: { queued: number }) => {
+                  totalQueued += r.queued;
+                }),
+            );
+          }
+          Promise.all(promises).then(() => {
+            if (totalQueued > 0) {
+              toast.success(
+                `Preloading ${totalQueued} file${totalQueued > 1 ? "s" : ""} into cache`,
+              );
+            } else {
+              toast.success("All selected files are already cached");
+            }
           });
           break;
         }
