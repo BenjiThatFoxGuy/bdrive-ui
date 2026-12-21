@@ -11,6 +11,7 @@ import debounce from "lodash.debounce";
 import { ProfileDropDown } from "./menus/profile";
 import { SearchMenu } from "./menus/search/search";
 import { ThemeToggle } from "./menus/theme-toggle";
+import { ActivityPanel } from "./activity/activity-panel";
 
 const cleanSearchInput = (input: string) => input.trim().replace(/\s+/g, " ");
 
@@ -120,6 +121,7 @@ export default memo(function Header({ auth }: { auth?: boolean }) {
       </div>
       <div className="flex-1 flex justify-end items-center gap-4">
         {auth && <SearchBar className="hidden xs:block" />}
+        {auth && <ActivityPanel />}
         <ThemeToggle />
         {auth && <ProfileDropDown />}
       </div>

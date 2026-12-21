@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get current activity
+         * @description Return the authenticated user's currently active transfers and cache statistics. No activity history is stored.
+         */
+        get: operations["Activity_snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activity/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream current activity
+         * @description Authenticated, user-scoped Server-Sent Events stream. The initial and subsequent data events contain ActivitySnapshot JSON. Progress updates are throttled; completed operations disappear immediately and errors are transient.
+         */
+        get: operations["Activity_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -754,6 +794,115 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Cache route and usage information */
+        ActivityCache: {
+            /**
+             * @description Whether this is the read cache or upload staging cache
+             * @enum {string}
+             */
+            cache: "read" | "upload-staging";
+            /**
+             * @description The route used for this operation
+             * @enum {string}
+             */
+            action: "hit" | "miss" | "write" | "bypass";
+            /**
+             * @description Cache tier used when applicable
+             * @enum {string}
+             */
+            tier?: "memory" | "disk";
+        };
+        /** @description Current usage of the read and upload-staging caches; no historical activity is retained */
+        ActivityCacheStats: {
+            read: components["schemas"]["ActivityCacheUsage"];
+            uploadStaging: components["schemas"]["ActivityCacheUsage"];
+        };
+        /** @description Current usage of a file-cache tier */
+        ActivityCacheTierStats: {
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            maxBytes: number;
+            /** Format: int64 */
+            reservedBytes: number;
+            /** Format: int32 */
+            entries: number;
+            overBudget: boolean;
+        };
+        /** @description Current usage of one file cache */
+        ActivityCacheUsage: {
+            memory: components["schemas"]["ActivityCacheTierStats"];
+            disk: components["schemas"]["ActivityCacheTierStats"];
+        };
+        /**
+         * @description The kind of operation currently tracked by the activity monitor
+         * @enum {string}
+         */
+        ActivityKind: "upload-part" | "download" | "stream" | "zip-download" | "upstream-thumbnail" | "ffmpeg";
+        /** @description One live transfer or backend operation */
+        ActivityOperation: {
+            id: string;
+            kind: components["schemas"]["ActivityKind"];
+            source: components["schemas"]["ActivitySource"];
+            /** @description Current stage, for example staging, telegram-upload, streaming, or ffmpeg-processing */
+            phase: string;
+            /** Format: date-time */
+            startedAt: string;
+            fileId?: string;
+            fileName?: string;
+            /** Format: int64 */
+            fileSize?: number;
+            uploadId?: string;
+            /** Format: int32 */
+            partNo?: number;
+            /** Format: int32 */
+            observedParts?: number;
+            /** Format: int32 */
+            totalParts?: number;
+            /** Format: int64 */
+            bytesDone: number;
+            /** Format: int64 */
+            bytesTotal?: number;
+            userAgent?: string;
+            telegram?: components["schemas"]["ActivityTelegram"];
+            cache?: components["schemas"]["ActivityCache"];
+            /**
+             * Format: float
+             * @description Simple FFmpeg stage or progress percentage, when available
+             */
+            ffmpegProgress?: number;
+            /** @description Short-lived error text; omitted after the transient error display window */
+            error?: string;
+        };
+        /** @description A cache tier's current activity statistics */
+        ActivitySnapshot: {
+            operations: components["schemas"]["ActivityOperation"][];
+            cache: components["schemas"]["ActivityCacheStats"];
+        };
+        /**
+         * @description Best-effort classification of the client that initiated the transfer
+         * @enum {string}
+         */
+        ActivitySource: "web" | "rclone" | "api" | "file-share" | "unknown";
+        /** @description Telegram API work associated with an activity */
+        ActivityTelegram: {
+            /**
+             * @description Whether bdrive is uploading to or downloading from Telegram
+             * @enum {string}
+             */
+            direction: "upload" | "download";
+            /** @description Telegram bot identifier. Bot credentials are never exposed. */
+            botId?: string;
+            /** @description Bot username when available */
+            botUsername?: string;
+            /**
+             * Format: int64
+             * @description Telegram channel ID
+             */
+            channelId?: number;
+            /** @description Cached channel name */
+            channelName?: string;
+        };
         AddBots: {
             /** @description List of bot tokens */
             bots: string[];
@@ -1786,6 +1935,66 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    Activity_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySnapshot"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    Activity_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request has succeeded. */
+            200: {
+                headers: {
+                    "Cache-Control": "no-cache";
+                    Connection: "keep-alive";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     Auth_login: {
         parameters: {
             query?: never;
