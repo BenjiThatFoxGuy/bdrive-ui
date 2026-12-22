@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { components } from "@/lib/api";
 import clsx from "clsx";
 
@@ -44,8 +44,22 @@ const sourceIcons: Record<string, string> = {
 };
 
 export const OperationRow = memo(({ op }: { op: ActivityOperation }) => {
+  const [canceling, setCanceling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
   const pct = progressPercent(op);
+  const isPreload = op.phase.startsWith("preload-");
   const hasError = !!op.error;
+  const cancelPreload = async () => {
+    setCanceling(true);
+    setCancelError("");
+    try {
+      const response = await fetch(`/api/cache/preload/${encodeURIComponent(op.id)}/cancel`, { method: "POST" });
+      if (!response.ok) throw new Error(`cancel failed (${response.status})`);
+    } catch (error) {
+      setCancelError(error instanceof Error ? error.message : "cancel failed");
+      setCanceling(false);
+    }
+  };
 
   return (
     <div
@@ -64,6 +78,17 @@ export const OperationRow = memo(({ op }: { op: ActivityOperation }) => {
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {isPreload && !hasError && (
+            <button
+              type="button"
+              onClick={cancelPreload}
+              disabled={canceling}
+              className="text-xs text-error hover:underline disabled:opacity-50"
+              aria-label={`Cancel preload ${op.fileName ?? "file"}`}
+            >
+              {canceling ? "Cancelling…" : "Cancel"}
+            </button>
+          )}
           <span className="text-xs text-on-surface-variant px-1.5 py-0.5 rounded-full bg-secondary-container">
             {kindLabels[op.kind] ?? op.kind}
           </span>
@@ -111,6 +136,8 @@ export const OperationRow = memo(({ op }: { op: ActivityOperation }) => {
           </span>
         )}
       </div>
+
+      {cancelError && <div className="text-xs text-error font-medium">{cancelError}</div>}
 
       {/* Error */}
       {hasError && (
