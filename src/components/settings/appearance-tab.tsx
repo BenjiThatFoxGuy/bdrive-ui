@@ -93,6 +93,8 @@ export const AppearanceTab = memo(() => {
           classNames={{ wrapper: "grid grid-cols-1 md:grid-cols-3 gap-4" }}
         >
           <div
+            role="button"
+            tabIndex={0}
             className={clsx(
               "flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-colors border-2",
               theme === "light"
@@ -107,6 +109,8 @@ export const AppearanceTab = memo(() => {
           </div>
 
           <div
+            role="button"
+            tabIndex={0}
             className={clsx(
               "flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-colors border-2",
               theme === "dark"
@@ -121,6 +125,8 @@ export const AppearanceTab = memo(() => {
           </div>
 
           <div
+            role="button"
+            tabIndex={0}
             className={clsx(
               "flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-colors border-2",
               theme === "system"
