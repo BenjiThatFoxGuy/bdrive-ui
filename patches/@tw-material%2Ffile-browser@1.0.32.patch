@@ -1,8 +1,123 @@
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 8cf98bbe1b473945a98c135633093d23b6803593..956896d9870002c3b38a4a5e87e1e1c60aa86442 100644
+index 8cf98bbe1b473945a98c135633093d23b6803593..b32a3fc4b03a0741dcf89539c6820a0b39c82d10 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -3264,7 +3264,24 @@ var useFileClickHandlers = (file, displayIndex) => {
+@@ -14,7 +14,7 @@ import hotkeys from 'hotkeys-js';
+ import { Button, BreadcrumbItem, Breadcrumbs, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, Popover, PopoverTrigger, PopoverContent, Box } from '@tw-material/react';
+ import clsx9 from 'clsx';
+ import { FocusScope } from '@react-aria/focus';
+-import { useHover } from '@react-aria/interactions';
++import { useHover, usePress } from '@react-aria/interactions';
+ import { mergeProps } from '@react-aria/utils';
+ import { dataAttr } from '@tw-material/shared-utils';
+ import ExactTrie from 'exact-trie';
+@@ -2033,12 +2033,54 @@ var FbPresentationLayer = ({ children }) => {
+     },
+     [showContextMenu]
+   );
+-  return /* @__PURE__ */ React101__default.createElement(ClickAwayListener, { onClickAway: handleClickAway }, /* @__PURE__ */ React101__default.createElement(
++  const longPressRef = useRef({ timer: null, x: 0, y: 0, target: null });
++  const onTouchStart = useCallback((e) => {
++    const touch = e.touches[0];
++    if (!touch) return;
++    const ref = longPressRef.current;
++    ref.x = touch.clientX;
++    ref.y = touch.clientY;
++    ref.target = e.target;
++    ref.timer = setTimeout(() => {
++      ref.timer = null;
++      _fbLongPressActive = true;
++      setTimeout(() => { _fbLongPressActive = false; }, 500);
++      showContextMenu({
++        clientX: ref.x,
++        clientY: ref.y,
++        target: ref.target
++      });
++    }, 500);
++  }, [showContextMenu]);
++  const onTouchEnd = useCallback(() => {
++    const ref = longPressRef.current;
++    if (ref.timer) {
++      clearTimeout(ref.timer);
++      ref.timer = null;
++    }
++  }, []);
++  const onTouchMove = useCallback((e) => {
++    const ref = longPressRef.current;
++    if (!ref.timer) return;
++    const touch = e.touches[0];
++    if (touch) {
++      const dx = touch.clientX - ref.x;
++      const dy = touch.clientY - ref.y;
++      if (dx * dx + dy * dy > 100) {
++        clearTimeout(ref.timer);
++        ref.timer = null;
++      }
++    }
++  }, []);
++  return /* @__PURE__ */ React101__default.createElement(ClickAwayListener, { onClickAway: handleClickAway, touchEvent: "touchstart" }, /* @__PURE__ */ React101__default.createElement(
+     "div",
+     {
+       id: "file-browser",
+       className: "flex flex-col text-left rounded-2xl size-full touch-manipulation select-none bg-surface",
+-      onContextMenu
++      onContextMenu,
++      onTouchStart,
++      onTouchEnd,
++      onTouchMove
+     },
+     hotkeyListenerComponents,
+     children ? children : null
+@@ -2750,6 +2792,7 @@ var useClickHandler = (onSingleClick, onDoubleClick) => {
+     [doubleClickDelay, onSingleClick, onDoubleClick, counter]
+   );
+ };
++var _fbLongPressActive = false;
+ var ClickableWrapper = memo(
+   ({
+     children,
+@@ -2762,22 +2805,36 @@ var ClickableWrapper = memo(
+   }) => {
+     const handleClick = useClickHandler(onSingleClick, onDoubleClick);
+     const { hoverProps, isHovered } = useHover({});
++    const { pressProps } = usePress({
++      onPress: (e) => {
++        if (_fbLongPressActive) {
++          _fbLongPressActive = false;
++          return;
++        }
++        handleClick({
++          altKey: e.altKey,
++          ctrlKey: e.ctrlKey || e.metaKey,
++          shiftKey: e.shiftKey,
++          preventDefault: () => {}
++        });
++      }
++    });
+     const compProps = useMemo(
+       () => ({
+         "data-hover": dataAttr(isHovered),
+         "data-selected": dataAttr(selected),
+-        onClick: handleClick,
+         className: clsx9(
+           "transition-colors",
+           "data-[selected=true]:!bg-secondary-container/60",
+           className
+         ),
+-        tabIndex: 0
++        tabIndex: 0,
++        role: "button"
+       }),
+-      [isHovered, selected, className, handleClick]
++      [isHovered, selected, className]
+     );
+     const Component = as || "div";
+-    return /* @__PURE__ */ React101__default.createElement(Component, { ...mergeProps(hoverProps, otherProps, compProps) }, children);
++    return /* @__PURE__ */ React101__default.createElement(Component, { ...mergeProps(hoverProps, pressProps, otherProps, compProps) }, children);
+   }
+ );
+ var VideoExtensions = [
+@@ -3264,7 +3321,24 @@ var useFileClickHandlers = (file, displayIndex) => {
  var FileEntryName = React101__default.memo(
    ({ file, className }) => {
      const modifierIconComponents = useModifierIconComponents(file);
@@ -28,7 +143,7 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..956896d9870002c3b38a4a5e87e1e1c6
    }
  );
  FileEntryName.displayName = "FileEntryName";
-@@ -3290,6 +3307,7 @@ var GridEntryPreview = React101__default.memo(
+@@ -3290,6 +3364,7 @@ var GridEntryPreview = React101__default.memo(
      className,
      color,
      thumbnailUrl,
@@ -36,7 +151,7 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..956896d9870002c3b38a4a5e87e1e1c6
      icon,
      isDir = false
    }) => {
-@@ -3298,7 +3316,8 @@ var GridEntryPreview = React101__default.memo(
+@@ -3298,7 +3373,8 @@ var GridEntryPreview = React101__default.memo(
        "div",
        {
          className: clsx9(
@@ -46,7 +161,7 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..956896d9870002c3b38a4a5e87e1e1c6
            className
          )
        },
-@@ -3339,6 +3358,7 @@ var GridEntry = React101__default.memo(({ file, selected }) => {
+@@ -3339,6 +3415,7 @@ var GridEntry = React101__default.memo(({ file, selected }) => {
        icon,
        color,
        thumbnailUrl,
@@ -54,3 +169,63 @@ index 8cf98bbe1b473945a98c135633093d23b6803593..956896d9870002c3b38a4a5e87e1e1c6
        isDir
      }
    ), /* @__PURE__ */ React101__default.createElement("div", { className: "flex flex-col gap-1 text-sm" }, /* @__PURE__ */ React101__default.createElement("span", null, fileModDateString), /* @__PURE__ */ React101__default.createElement("span", null, fileSizeString || "0 B")));
+diff --git a/dist/index.mjs.rej b/dist/index.mjs.rej
+new file mode 100644
+index 0000000000000000000000000000000000000000..93d6a0bd60c180a43f512fc760db95caf265e509
+--- /dev/null
++++ b/dist/index.mjs.rej
+@@ -0,0 +1,54 @@
++--- dist/index.mjs
+++++ dist/index.mjs
++@@ -3264,7 +3264,24 @@ var useFileClickHandlers = (file, displayIndex) => {
++ var FileEntryName = React101__default.memo(
++   ({ file, className }) => {
++     const modifierIconComponents = useModifierIconComponents(file);
++-    return /* @__PURE__ */ React101__default.createElement("div", { className: "flex items-center gap-1 truncate", title: file == null ? void 0 : file.name }, modifierIconComponents.length > 0 && /* @__PURE__ */ React101__default.createElement("span", { className: "text-inherit relative text-sm pr-1" }, modifierIconComponents), /* @__PURE__ */ React101__default.createElement("span", { className }, file == null ? void 0 : file.name));
+++    const viewConfig = useSelector(selectFileViewConfig);
+++    const showTypeBadge = viewConfig && viewConfig.mode === "grid" && file && file.thumbnailUrl;
+++    const iconData = useIconData(file);
+++    const typeColor = ColorsLight[iconData.colorCode];
+++    const typeBadge = showTypeBadge && /* @__PURE__ */ React101__default.createElement(
+++      "span",
+++      {
+++        className: "inline-flex size-5 shrink-0 items-center justify-center rounded",
+++        style: { backgroundColor: `${typeColor}1F`, color: typeColor },
+++        title: "file type",
+++      },
+++      /* @__PURE__ */ React101__default.createElement(FbIcon, {
+++        icon: iconData.icon,
+++        fixedWidth: true,
+++        className: "size-4",
+++      })
+++    );
+++    return /* @__PURE__ */ React101__default.createElement("div", { className: "flex items-center gap-1 truncate", title: file == null ? void 0 : file.name }, typeBadge, modifierIconComponents.length > 0 && /* @__PURE__ */ React101__default.createElement("span", { className: "text-inherit relative text-sm pr-1" }, modifierIconComponents), /* @__PURE__ */ React101__default.createElement("span", { className }, file == null ? void 0 : file.name));
++   }
++ );
++ FileEntryName.displayName = "FileEntryName";
++@@ -3290,6 +3307,7 @@ var GridEntryPreview = React101__default.memo(
++     className,
++     color,
++     thumbnailUrl,
+++    thumbnailBackground,
++     icon,
++     isDir = false
++   }) => {
++@@ -3298,7 +3316,8 @@ var GridEntryPreview = React101__default.memo(
++       "div",
++       {
++         className: clsx9(
++-          "flex-grow bg-surface aspect-[16/10] relative overflow-hidden rounded-lg",
+++          "flex-grow aspect-[16/10] relative overflow-hidden rounded-lg",
+++          thumbnailUrl && thumbnailBackground === "white" ? "bg-white" : "bg-surface",
++           className
++         )
++       },
++@@ -3339,6 +3358,7 @@ var GridEntry = React101__default.memo(({ file, selected }) => {
++       icon,
++       color,
++       thumbnailUrl,
+++      thumbnailBackground: file == null ? void 0 : file.thumbnailBackground,
++       isDir
++     }
++   ), /* @__PURE__ */ React101__default.createElement("div", { className: "flex flex-col gap-1 text-sm" }, /* @__PURE__ */ React101__default.createElement("span", null, fileModDateString), /* @__PURE__ */ React101__default.createElement("span", null, fileSizeString || "0 B")));

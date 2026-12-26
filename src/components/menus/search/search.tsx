@@ -196,6 +196,8 @@ export const SearchMenu = memo(({ isOpen, setIsOpen, triggerRef }: SearchMenuPro
                   <div
                     key={s}
                     className="group flex items-center gap-1 bg-surface-container-high hover:bg-surface-container-highest transition-colors rounded-full pl-3 pr-1 py-1 cursor-pointer"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => {
                       setValue("query", s);
                       // Trigger submit manually
