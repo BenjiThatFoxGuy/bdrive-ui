@@ -19,9 +19,9 @@ export const ActivityPanel = memo(() => {
       offset={8}
       classNames={{
         content: clsx(
-          "w-[calc(100vw-2rem)] xs:w-96 max-h-[32rem] overflow-y-auto",
+          "w-96 max-w-[calc(100vw-2rem)] max-h-[min(32rem,calc(100dvh-5rem))] overflow-y-auto",
           "bg-surface-container-low shadow-lg border border-outline-variant/20",
-          "p-4 flex flex-col gap-3",
+          "p-4 flex flex-col items-stretch justify-start gap-3",
         ),
       }}
     >
