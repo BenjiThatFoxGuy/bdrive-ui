@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { memo, type ReactNode, useState } from "react";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@tw-material/react";
 import clsx from "clsx";
@@ -99,6 +100,12 @@ export const ActivityPanel = memo(() => {
 
         {!!snapshot?.pending?.length && (
           <Section title="Parts waiting for the file to be saved">
+            <Link
+              to="/recovery"
+              className="text-xs text-primary underline self-start"
+            >
+              See why, or discard
+            </Link>
             {snapshot.pending.map((upload) => (
               <div
                 key={upload.uploadId}

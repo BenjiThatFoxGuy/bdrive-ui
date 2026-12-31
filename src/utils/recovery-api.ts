@@ -85,11 +85,49 @@ export async function retryUpload(
 
 export async function abandonUpload(
   uploadId: string,
+  // Also stops a running send and ignores how recently the upload was active.
+  force = false,
 ): Promise<AbandonResponse> {
   return jsonOrThrow(
-    await fetch(`/api/uploads/recovery/${encodeURIComponent(uploadId)}/abandon`, {
-      method: "POST",
-      headers,
-    }),
+    await fetch(
+      `/api/uploads/recovery/${encodeURIComponent(uploadId)}/abandon${force ? "?force=1" : ""}`,
+      { method: "POST", headers },
+    ),
+  );
+}
+
+export interface DiagnosticSession {
+  uploadId: string;
+  name: string;
+  parts: number;
+  bytes: number;
+  sentParts: number;
+  partNumbers: number[];
+  missingParts: number[];
+  unreadableParts: number[];
+  idleSeconds: number;
+  commit?: {
+    state: "running" | "failed" | "done";
+    startedAt: string;
+    attempts: number;
+    error?: string;
+  };
+}
+
+export interface UploadDiagnosticsReport {
+  time: string;
+  version: string;
+  commit: string;
+  server?: {
+    diskFreeBytes?: number;
+    diskTotalBytes?: number;
+    stagedBytes: number;
+  };
+  sessions: DiagnosticSession[];
+}
+
+export async function fetchDiagnostics(): Promise<UploadDiagnosticsReport> {
+  return jsonOrThrow(
+    await fetch("/api/uploads/recovery/diagnostics", { cache: "no-store" }),
   );
 }
