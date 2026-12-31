@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { Button } from "@tw-material/react";
+import { CatalogueRepair } from "./catalogue-repair";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 
@@ -211,7 +212,7 @@ export const RecoveryView = memo(() => {
         const { status } = await retryUpload(uploadId);
         toast.success(
           status === "completed"
-            ? "Recovered into your drive"
+            ? "Recovered into your drive. Check the size of any partial file."
             : "Still sending to Telegram; it will finish on its own",
         );
         refresh();
@@ -405,12 +406,14 @@ export const RecoveryView = memo(() => {
         <div className="text-center py-12 text-on-surface-variant">Loading...</div>
       )}
 
+      <CatalogueRepair />
+
       {/* Empty */}
       {data && sessions.length === 0 && (
         <div className="text-center py-12">
           <span className="text-4xl">✅</span>
           <p className="text-on-surface-variant mt-2">
-            No stuck uploads. All staged data has been materialised to Telegram.
+            No stalled upload sessions to show.
           </p>
         </div>
       )}
