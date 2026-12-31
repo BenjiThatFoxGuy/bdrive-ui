@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { Button } from "@tw-material/react";
 import { CatalogueRepair } from "./catalogue-repair";
+import { DiscardControl } from "./discard-control";
+import { UploadDiagnostics } from "./upload-diagnostics";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 
@@ -62,7 +64,6 @@ const SessionRow = memo(
     onRetry: (id: string) => void;
     onAbandon: (id: string) => void;
   }) => {
-    const [confirmingAbandon, setConfirmingAbandon] = useState(false);
     const retryDisabled =
       session.status === "pending" &&
       !!session.nextAttemptAt &&
@@ -121,7 +122,7 @@ const SessionRow = memo(
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button
             as="a"
             href={downloadStagedUrl(session.uploadId)}
@@ -140,39 +141,10 @@ const SessionRow = memo(
           >
             Retry Now
           </Button>
-          {confirmingAbandon ? (
-            <div className="flex items-center gap-2 ml-auto">
-              <span className="text-xs text-error">Delete staged data permanently?</span>
-              <Button
-                variant="text"
-                size="sm"
-                className="text-xs"
-                onPress={() => setConfirmingAbandon(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="filled"
-                size="sm"
-                className="text-xs bg-error text-on-error"
-                onPress={() => {
-                  setConfirmingAbandon(false);
-                  onAbandon(session.uploadId);
-                }}
-              >
-                Abandon
-              </Button>
-            </div>
-          ) : (
-            <Button
-              variant="text"
-              size="sm"
-              className="text-xs text-error ml-auto"
-              onPress={() => setConfirmingAbandon(true)}
-            >
-              Abandon
-            </Button>
-          )}
+          <DiscardControl
+            what={`This upload (${session.partsCount} parts, ${formatBytes(session.totalSize)})`}
+            onDiscard={() => onAbandon(session.uploadId)}
+          />
         </div>
       </div>
     );
@@ -405,6 +377,8 @@ export const RecoveryView = memo(() => {
       {loading && !data && (
         <div className="text-center py-12 text-on-surface-variant">Loading...</div>
       )}
+
+      <UploadDiagnostics />
 
       <CatalogueRepair />
 
