@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@tw-material/react";
 import toast from "react-hot-toast";
 
+import { BotInboxSection } from "./bot-inbox-section";
 import { SettingsSection } from "./settings-section";
 
 type AccountMode = "bots-only" | "prefer-user" | "user-only";
@@ -102,6 +103,7 @@ export const TelegramAccountTab = memo(() => {
           </select>
         </div>
       </SettingsSection>
+      <BotInboxSection />
       <SettingsSection
         title="Upload recovery"
         description="View and recover uploads that failed to materialise to Telegram. Staged file data is preserved on disk until you download or abandon it."
