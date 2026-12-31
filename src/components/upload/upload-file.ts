@@ -180,10 +180,19 @@ export const uploadChunk = <T extends {}>(
   });
 };
 
-const isStillCommitting = (error: unknown) =>
-  (error as { message?: string } | null)?.message?.includes(
-    "still being committed",
-  ) ?? false;
+// The fetch wrapper throws the status text, so the reason is in the body.
+const isStillCommitting = async (error: unknown) => {
+  const { status, data } = (error ?? {}) as {
+    status?: number;
+    data?: Response;
+  };
+  if (status !== 503 || !data) return false;
+  const body = await data
+    .clone()
+    .json()
+    .catch(() => null);
+  return !!body?.message?.includes("still being committed");
+};
 
 export const uploadFile = async (
   file: File,
@@ -363,7 +372,7 @@ export const uploadFile = async (
         await onCreate(payload);
         break;
       } catch (error) {
-        if (signal.aborted || !isStillCommitting(error)) throw error;
+        if (signal.aborted || !(await isStillCommitting(error))) throw error;
         await new Promise((resolve) => setTimeout(resolve, 2000));
       }
     }
