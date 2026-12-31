@@ -1,0 +1,39 @@
+diff --git a/dist/chunk-WAGVSCYP.mjs b/dist/chunk-WAGVSCYP.mjs
+index dc2c0d12d55560cc2b8d5cadc7fbc024977a756a..51e61183b12d8fc9d78fd537e76779c3d35682fa 100644
+--- a/dist/chunk-WAGVSCYP.mjs
++++ b/dist/chunk-WAGVSCYP.mjs
+@@ -6,6 +6,8 @@ function useRipple(props = {}) {
+   const [ripples, setRipples] = useState([]);
+   const onClick = useCallback((event) => {
+     const trigger = event.currentTarget;
++    // Mobile React Aria presses are not mouse events. Skip only the decorative ripple.
++    if (!trigger) return;
+     const size = Math.max(trigger.clientWidth, trigger.clientHeight);
+     const rect = trigger.getBoundingClientRect();
+     setRipples((prevRipples) => [
+diff --git a/dist/index.js b/dist/index.js
+index db93b9c4572d66ea64785ca3ca79a437ff66916d..23cce736948c80748a03a28400fded0e91fb1dce 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -50,6 +50,8 @@ function useRipple(props = {}) {
+   const [ripples, setRipples] = react.useState([]);
+   const onClick = react.useCallback((event) => {
+     const trigger = event.currentTarget;
++    // Mobile React Aria presses are not mouse events. Skip only the decorative ripple.
++    if (!trigger) return;
+     const size = Math.max(trigger.clientWidth, trigger.clientHeight);
+     const rect = trigger.getBoundingClientRect();
+     setRipples((prevRipples) => [
+diff --git a/dist/use-ripple.js b/dist/use-ripple.js
+index ccce13dc0c967cf7d54030535a76bc536113ef8a..d25d5eab08dbfb017eed22fb1514cf33258a90ae 100644
+--- a/dist/use-ripple.js
++++ b/dist/use-ripple.js
+@@ -8,6 +8,8 @@ function useRipple(props = {}) {
+   const [ripples, setRipples] = react.useState([]);
+   const onClick = react.useCallback((event) => {
+     const trigger = event.currentTarget;
++    // Mobile React Aria presses are not mouse events. Skip only the decorative ripple.
++    if (!trigger) return;
+     const size = Math.max(trigger.clientWidth, trigger.clientHeight);
+     const rect = trigger.getBoundingClientRect();
+     setRipples((prevRipples) => [

@@ -117,7 +117,7 @@ export const OperationRow = memo(({ op }: { op: ActivityOperation }) => {
       )}
 
       {/* Detail line */}
-      <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-surface-variant [overflow-wrap:anywhere]">
         <span>{op.phase}</span>
         {op.bytesTotal ? (
           <span>

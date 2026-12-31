@@ -22,7 +22,7 @@ const TierBar = memo(
     const pct = usagePercent(tier);
     return (
       <div className="flex flex-col gap-1">
-        <div className="flex justify-between text-xs text-on-surface-variant">
+        <div className="flex flex-wrap justify-between gap-x-2 text-xs text-on-surface-variant">
           <span>{label}</span>
           <span>
             {formatBytes(tier.bytes)}
