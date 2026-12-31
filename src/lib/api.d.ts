@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Get current activity
-         * @description Return the authenticated user's currently active transfers and cache statistics. No activity history is stored.
+         * @description Return the authenticated user's active and recent transfers, Telegram connections and cache statistics. History is held in memory only.
          */
         get: operations["Activity_snapshot"];
         put?: never;
@@ -834,11 +834,24 @@ export interface components {
             memory: components["schemas"]["ActivityCacheTierStats"];
             disk: components["schemas"]["ActivityCacheTierStats"];
         };
+        /** @description A long-lived Telegram connection. Bot credentials are never exposed. */
+        ActivityConnection: {
+            /** @description Omitted for the user's own session */
+            botId?: string;
+            botUsername?: string;
+            /** @enum {string} */
+            state: "connecting" | "ready" | "failed";
+            /** Format: int32 */
+            inUse: number;
+            /** Format: int32 */
+            idleSeconds: number;
+            error?: string;
+        };
         /**
          * @description The kind of operation currently tracked by the activity monitor
          * @enum {string}
          */
-        ActivityKind: "upload-part" | "download" | "stream" | "zip-download" | "upstream-thumbnail" | "ffmpeg";
+        ActivityKind: "upload-part" | "upload-commit" | "download" | "stream" | "zip-download" | "upstream-thumbnail" | "ffmpeg";
         /** @description One live transfer or backend operation */
         ActivityOperation: {
             id: string;
@@ -873,11 +886,48 @@ export interface components {
             ffmpegProgress?: number;
             /** @description Short-lived error text; omitted after the transient error display window */
             error?: string;
+            /**
+             * Format: int32
+             * @description Parts finished so far, for multi-part work
+             */
+            partsDone?: number;
+            /**
+             * Format: int32
+             * @description Seconds since the operation last made progress
+             */
+            idleSeconds?: number;
+            /**
+             * Format: int64
+             * @description Average transfer rate of the current phase
+             */
+            bytesPerSecond?: number;
+            /** @description Plain-language note, for example a Telegram flood wait or a duplicate match */
+            detail?: string;
+            /**
+             * Format: date-time
+             * @description Set once the operation has ended
+             */
+            finishedAt?: string;
+        };
+        /** @description Parts held by the server while it waits for the client to create the file */
+        ActivityPendingUpload: {
+            uploadId: string;
+            fileName: string;
+            /** Format: int32 */
+            parts: number;
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int32 */
+            idleSeconds: number;
         };
         /** @description A cache tier's current activity statistics */
         ActivitySnapshot: {
             operations: components["schemas"]["ActivityOperation"][];
             cache: components["schemas"]["ActivityCacheStats"];
+            /** @description Recently finished and failed work, newest first. Kept in memory only. */
+            recent: components["schemas"]["ActivityOperation"][];
+            pending: components["schemas"]["ActivityPendingUpload"][];
+            connections: components["schemas"]["ActivityConnection"][];
         };
         /**
          * @description Best-effort classification of the client that initiated the transfer
