@@ -30,6 +30,8 @@ import { useFileUploadStore, useModalStore, useSettingsStore } from "@/utils/sto
 import Share from "~icons/fluent/share-24-regular";
 import MaterialSymbolsFolder from "~icons/material-symbols/folder";
 import MaterialSymbolsFolderOpen from "~icons/material-symbols/folder-open-outline-rounded";
+import MaterialSymbolsFolderImage from "~icons/material-symbols/imagesmode-outline";
+import MaterialSymbolsFolderOff from "~icons/material-symbols/folder-off-outline";
 import MaterialSymbolsFolderZip from "~icons/material-symbols/folder-zip-outline-rounded";
 import { useNavigate } from "@tanstack/react-router";
 import { $api } from "@/utils/api";
@@ -101,7 +103,36 @@ function startDownloadQueue(urls: string[]) {
   });
 }
 
+// Matches what the server accepts as a thumbnail.
+const isThumbnailImage = (file: FileData | null) =>
+  !!file && !file.isDir && /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(file.name);
+
 export const CustomActions = {
+  SetFolderThumbnail: defineFileAction({
+    id: "set_folder_thumbnail",
+    requiresSelection: true,
+    fileFilter: isThumbnailImage,
+    button: {
+      name: "Set as Folder Thumbnail",
+      contextMenu: true,
+      toolbar: false,
+      group: "More",
+      icon: MaterialSymbolsFolderImage,
+    },
+  } as const),
+  ClearFolderThumbnail: defineFileAction({
+    id: "clear_folder_thumbnail",
+    requiresSelection: true,
+    fileFilter: (file) => isThumbnailImage(file) && file?.folderHasThumbnail !== false,
+    button: {
+      name: "Clear Folder Thumbnail",
+      contextMenu: true,
+      toolbar: false,
+      group: "More",
+      icon: MaterialSymbolsFolderOff,
+    },
+  } as const),
+
   OpenInNewTab: defineFileAction({
     id: "open_in_new_tab",
     requiresSelection: true,
@@ -278,6 +309,10 @@ export const useFileAction = (
 
   const toggleStar = $api.useMutation("patch", "/files/{id}");
 
+  const setFolderThumbnail = $api.useMutation("put", "/files/{id}/folder-thumbnail");
+
+  const clearFolderThumbnail = $api.useMutation("delete", "/files/{id}/folder-thumbnail");
+
   const transformFile = $api.useMutation("post", "/files/{id}/transform");
 
   return useCallback(() => {
@@ -353,6 +388,23 @@ export const useFileAction = (
             success: "Download starting",
             error: (err: Error) => err?.message || "Failed to create zip",
           });
+          break;
+        }
+        case CustomActions.SetFolderThumbnail.id:
+        case CustomActions.ClearFolderThumbnail.id: {
+          const file = data.state.selectedFilesForAction[0];
+          if (!file) break;
+          const setting = data.id === CustomActions.SetFolderThumbnail.id;
+          const change = setting ? setFolderThumbnail : clearFolderThumbnail;
+          change
+            .mutateAsync({ params: { path: { id: file.id } } })
+            .then(() => {
+              queryClient.invalidateQueries({ queryKey: ["Files_list"] });
+              toast.success(setting ? "Folder thumbnail set" : "Folder thumbnail cleared");
+            })
+            .catch((error: { message?: string }) => {
+              toast.error(error?.message || "Could not change the folder thumbnail");
+            });
           break;
         }
         case CustomActions.ToggleStar.id: {
@@ -798,5 +850,7 @@ export const sharefileActions = Object.keys(CustomActions)
     (action) =>
       action.id !== CustomActions.ShareFiles.id &&
       action.id !== CustomActions.ShowFileInfo.id &&
-      action.id !== CustomActions.ToggleStar.id,
+      action.id !== CustomActions.ToggleStar.id &&
+      action.id !== CustomActions.SetFolderThumbnail.id &&
+      action.id !== CustomActions.ClearFolderThumbnail.id,
   );

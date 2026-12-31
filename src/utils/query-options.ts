@@ -69,12 +69,24 @@ export const fileQueries = {
         lastPage?.meta.currentPage! + 1 > lastPage?.meta.totalPages!
           ? undefined
           : lastPage?.meta.currentPage! + 1,
-      select: (data) =>
-        data.pages.flatMap((page) =>
+      select: (data) => {
+        // Only a plain folder listing knows whether that folder has a chosen
+        // thumbnail; elsewhere it stays unknown and "clear" is always offered.
+        const isFolderListing =
+          view === "my-drive" || (view === "browse" && !params?.category && !params?.zipId);
+        return data.pages.flatMap((page) =>
           page?.items
-            ? mapFilesToFb(page?.items!, sessionHash as string, undefined, undefined, includeThumbnails)
+            ? mapFilesToFb(
+                page?.items!,
+                sessionHash as string,
+                undefined,
+                undefined,
+                includeThumbnails,
+                isFolderListing ? !!page.meta.folderThumbnail?.custom : undefined,
+              )
             : [],
-        ),
+        );
+      },
     }),
 };
 
@@ -192,14 +204,43 @@ const fetchFiles =
     ).data;
   };
 
+// Images go through the configured resizer, whether shown as themselves or as
+// their folder's thumbnail.
+const imageThumbnailUrl = (
+  id: string,
+  name: string,
+  sessionHash: string,
+  shareId?: string,
+  shareToken?: string,
+) => {
+  const { resizerHost } = useSettingsStore.getState().settings;
+  if (!resizerHost) return "";
+  let url: string;
+  if (shareId) {
+    // Share files use a public endpoint that imgproxy can access with the
+    // signed share token instead of a Basic auth header.
+    const shareUrl = new URL(window.location.origin);
+    shareUrl.pathname = `/api/shares/${shareId}/files/${id}/${encodeURIComponent(name)}`;
+    if (shareToken) {
+      shareUrl.searchParams.set("shareToken", shareToken);
+    }
+    url = shareUrl.toString();
+  } else {
+    url = mediaUrl(id, name, "", sessionHash);
+  }
+  return `${resizerHost}/insecure/w:360/plain/${encodeURIComponent(url)}`;
+};
+
 const mapFilesToFb = (
   files: components["schemas"]["FileList"]["items"],
   sessionHash: string,
   shareId?: string,
   shareToken?: string,
   includeThumbnails = true,
+  folderHasThumbnail?: boolean,
 ) => {
-  return files.map((item): FileData => {
+  // The server's copies of a folder thumbnail are for file system clients.
+  return files.filter((item) => !item.generated).map((item): FileData => {
     // Zip files are browsable as virtual folders on double-click,
     // but remain regular files for downloads, sharing, etc.
     const ext = getExtension(item.name);
@@ -217,6 +258,10 @@ const mapFilesToFb = (
         starred: item.starred,
         parentId: item.parentId,
         path: item.path,
+        thumbnailUrl:
+          includeThumbnails && item.thumbnail
+            ? imageThumbnailUrl(item.thumbnail.id, item.thumbnail.name, sessionHash, shareId, shareToken)
+            : "",
       };
     }
 
@@ -245,22 +290,7 @@ const mapFilesToFb = (
         thumbnailUrl = `${settings.resizerHost}/insecure/w:360/plain/${encodeURIComponent(thumbUrl.toString())}`;
       }
       if (previewType === "image") {
-        if (settings.resizerHost) {
-          let url: string;
-          if (shareId) {
-            // Share files use a public endpoint that imgproxy can access with the
-            // signed share token instead of a Basic auth header.
-            const shareUrl = new URL(window.location.origin);
-            shareUrl.pathname = `/api/shares/${shareId}/files/${item.id!}/${encodeURIComponent(item.name)}`;
-            if (shareToken) {
-              shareUrl.searchParams.set("shareToken", shareToken);
-            }
-            url = shareUrl.toString();
-          } else {
-            url = mediaUrl(item.id!, item.name, "", sessionHash);
-          }
-          thumbnailUrl = `${settings.resizerHost}/insecure/w:360/plain/${encodeURIComponent(url)}`;
-        }
+        thumbnailUrl = imageThumbnailUrl(item.id!, item.name, sessionHash, shareId, shareToken);
       }
     }
     return {
@@ -279,6 +309,7 @@ const mapFilesToFb = (
       path: item.path,
       hash: item.hash,
       referencedFileId: item.referencedFileId,
+      folderHasThumbnail,
       ...(isZipLike && { isZip: true }),
     };
   });

@@ -382,6 +382,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/files/{id}/folder-thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Use this image as the thumbnail of the folder it is in */
+        put: operations["Files_setFolderThumbnail"];
+        post?: never;
+        /**
+         * Clear a folder's chosen thumbnail
+         * @description The ID may be the folder itself or any file in it.
+         */
+        delete: operations["Files_clearFolderThumbnail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files/{id}/psd-preview": {
         parameters: {
             query?: never;
@@ -1278,6 +1299,10 @@ export interface components {
              * @description Last update time
              */
             readonly updatedAt?: string;
+            /** @description For folders: the image shown as the folder's thumbnail */
+            readonly thumbnail?: components["schemas"]["FolderThumbnail"];
+            /** @description True for files the server wrote to carry a folder thumbnail to file system clients. The web UI hides them. */
+            readonly generated?: boolean;
         };
         /**
          * @description File Copy request
@@ -1567,6 +1592,15 @@ export interface components {
             /** @description Array of file ids to bundle into a zip archive */
             ids: string[];
         };
+        /** @description The image file used as a folder's thumbnail */
+        FolderThumbnail: {
+            /** @description Image file ID */
+            id: string;
+            /** @description Image file name */
+            name: string;
+            /** @description True when chosen by a user, false when found by naming convention */
+            custom: boolean;
+        };
         /** @description Pagination metadata containing count, page information */
         Meta: {
             /**
@@ -1584,6 +1618,8 @@ export interface components {
              * @example 1
              */
             currentPage: number;
+            /** @description Thumbnail of the folder being listed */
+            folderThumbnail?: components["schemas"]["FolderThumbnail"];
         };
         /** @description File part information */
         Part: {
@@ -2759,6 +2795,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FileDuplicates"];
                 };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    Files_setFolderThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description There is no content to send for this request, but the headers may be useful. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    Files_clearFolderThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description There is no content to send for this request, but the headers may be useful. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description An unexpected error response. */
             default: {
