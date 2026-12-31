@@ -28,6 +28,34 @@ export interface AbandonResponse {
 
 const headers = { "Content-Type": "application/json" };
 
+export interface CatalogueIssue {
+  id: string;
+  name: string;
+  version: string;
+  reason: string;
+  canRepair: boolean;
+  unavailable?: boolean;
+}
+
+const catalogue = "/api/uploads/recovery/catalogue";
+
+export async function scanPage(after: string, deep: boolean, signal: AbortSignal) {
+  const params = new URLSearchParams({ after, deep: deep ? "1" : "0" });
+  return jsonOrThrow<{ checked: number; items: CatalogueIssue[]; next?: string }>(
+    await fetch(`${catalogue}?${params}`, { signal, cache: "no-store" }),
+  );
+}
+
+export async function repairFile({ id, version }: CatalogueIssue) {
+  return jsonOrThrow<{ source: string }>(
+    await fetch(catalogue, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ id, version }),
+    }),
+  );
+}
+
 async function jsonOrThrow<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const text = await res.text().catch(() => "");
@@ -44,7 +72,9 @@ export function downloadStagedUrl(uploadId: string): string {
   return `/api/uploads/recovery/${encodeURIComponent(uploadId)}/download`;
 }
 
-export async function retryUpload(uploadId: string): Promise<StuckSession> {
+export async function retryUpload(
+  uploadId: string,
+): Promise<{ status: "completed" | "pending" }> {
   return jsonOrThrow(
     await fetch(`/api/uploads/recovery/${encodeURIComponent(uploadId)}/retry`, {
       method: "POST",

@@ -8,11 +8,14 @@ interface UseActivityStreamOptions {
   enabled?: boolean;
   /** Reconnect delay in ms after an error. Default: 3000 */
   reconnectDelay?: number;
+  /** How often to poll while the stream is closed. Default: 5000 */
+  pollInterval?: number;
 }
 
 export function useActivityStream({
   enabled = false,
   reconnectDelay = 3000,
+  pollInterval = 5000,
 }: UseActivityStreamOptions = {}) {
   const [snapshot, setSnapshot] = useState<ActivitySnapshot | null>(null);
   const [connected, setConnected] = useState(false);
@@ -54,12 +57,6 @@ export function useActivityStream({
 
   useEffect(() => {
     if (!enabled) {
-      if (esRef.current) {
-        esRef.current.close();
-        esRef.current = null;
-      }
-      setConnected(false);
-      setSnapshot(null);
       return;
     }
     connect();
@@ -69,8 +66,34 @@ export function useActivityStream({
         esRef.current.close();
         esRef.current = null;
       }
+      setConnected(false);
     };
   }, [enabled, connect]);
+
+  // While the panel is closed, poll so its badge still shows running work.
+  useEffect(() => {
+    if (enabled) {
+      return;
+    }
+    let stopped = false;
+    const poll = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const response = await fetch("/api/activity");
+        if (response.ok && !stopped) {
+          setSnapshot((await response.json()) as ActivitySnapshot);
+        }
+      } catch {
+        // offline: the next tick tries again
+      }
+    };
+    poll();
+    const timer = setInterval(poll, pollInterval);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [enabled, pollInterval]);
 
   return { snapshot, connected, error };
 }

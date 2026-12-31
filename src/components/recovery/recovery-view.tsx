@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { Button } from "@tw-material/react";
+import { CatalogueRepair } from "./catalogue-repair";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 
@@ -208,12 +209,17 @@ export const RecoveryView = memo(() => {
   const handleRetry = useCallback(
     async (uploadId: string) => {
       try {
-        await retryUpload(uploadId);
-        toast.success("Retry queued");
+        const { status } = await retryUpload(uploadId);
+        toast.success(
+          status === "completed"
+            ? "Recovered into your drive. Check the size of any partial file."
+            : "Still sending to Telegram; it will finish on its own",
+        );
         refresh();
-      } catch {
+      } catch (error) {
+        const reason = error instanceof Error ? error.message.trim() : "";
         toast.error(
-          "Retry could not be queued. This did not delete staged data; use Download for manual recovery if retry remains unavailable.",
+          `Retry failed${reason ? `: ${reason}` : ""}. Staged data was not deleted.`,
         );
       }
     },
@@ -236,7 +242,7 @@ export const RecoveryView = memo(() => {
     }
     setBulkAction(null);
     setSelectedIds(new Set());
-    const message = `Retry queued for ${succeeded}/${ids.length}${failed ? ` · ${failed} failed` : ""}`;
+    const message = `Retried ${succeeded}/${ids.length}${failed ? ` · ${failed} failed` : ""}`;
     if (failed > 0) toast.error(message);
     else toast.success(message);
     refresh();
@@ -400,12 +406,14 @@ export const RecoveryView = memo(() => {
         <div className="text-center py-12 text-on-surface-variant">Loading...</div>
       )}
 
+      <CatalogueRepair />
+
       {/* Empty */}
       {data && sessions.length === 0 && (
         <div className="text-center py-12">
           <span className="text-4xl">✅</span>
           <p className="text-on-surface-variant mt-2">
-            No stuck uploads. All staged data has been materialised to Telegram.
+            No stalled upload sessions to show.
           </p>
         </div>
       )}

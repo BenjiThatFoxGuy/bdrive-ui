@@ -81,6 +81,8 @@
   },
   "patchedDependencies": {
     "@tw-material/file-browser@1.0.32": "patches/@tw-material%2Ffile-browser@1.0.32.patch",
+    "@nextui-org/use-aria-button@2.2.4": "patches/@nextui-org%2Fuse-aria-button@2.2.4.patch",
+    "@tw-material/ripple@1.1.6": "patches/@tw-material%2Fripple@1.1.6.patch",
   },
   "packages": {
     "@alloc/quick-lru": ["@alloc/quick-lru@5.2.0", "", {}, "sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw=="],

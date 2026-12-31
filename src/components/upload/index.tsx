@@ -104,7 +104,16 @@ export const Upload = ({ queryKey }: UploadProps) => {
 
     const totalProgress = totalSize > 0 ? (uploadedSize / totalSize) * 100 : 0;
 
+    // Nothing left to run, and something went wrong.
+    const failed = fileIds.filter(
+      (id) => fileMap[id]?.status === FileUploadStatus.FAILED,
+    ).length;
+    const running = validFileIds.some(
+      (id) => fileMap[id]?.status !== FileUploadStatus.UPLOADED,
+    );
+
     return {
+      stopped: running ? 0 : failed,
       folders,
       files,
       totalProgress,
@@ -288,10 +297,12 @@ export const Upload = ({ queryKey }: UploadProps) => {
           } else {
             actions.setError(
               id,
-              error instanceof Error ? error.message : "upload failed",
+              (error as { message?: string }).message || "upload failed",
             );
             actions.setFileUploadStatus(id, FileUploadStatus.FAILED);
           }
+          // One failed file must not strand the rest of the queue.
+          actions.startNextUpload();
         });
     },
     [actions, creatFile, session, settings],
@@ -550,7 +561,9 @@ export const Upload = ({ queryKey }: UploadProps) => {
                   <span className="text-label-large text-on-surface">
                     {uploadSummary.totalProgress === 100
                       ? "Upload complete"
-                      : "Uploading..."}
+                      : uploadSummary.stopped > 0
+                        ? `${uploadSummary.stopped} failed`
+                        : "Uploading..."}
                   </span>
                   {uploadSummary.totalSize > 0 && (
                     <span className="text-label-medium text-on-surface-variant">

@@ -161,6 +161,11 @@ export const uploadChunk = <T extends {}>(
       event.lengthComputable && onProgress((event.loaded / event.total) * 100);
 
     xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300 || !xhr.response) {
+        const reason = (xhr.response as { message?: string } | null)?.message;
+        reject(new Error(reason ?? `upload failed (${xhr.status})`));
+        return;
+      }
       onProgress(100);
       resolve(xhr.response as T);
     };
@@ -173,6 +178,20 @@ export const uploadChunk = <T extends {}>(
     };
     xhr.send(body);
   });
+};
+
+// The fetch wrapper throws the status text, so the reason is in the body.
+const isStillCommitting = async (error: unknown) => {
+  const { status, data } = (error ?? {}) as {
+    status?: number;
+    data?: Response;
+  };
+  if (status !== 503 || !data) return false;
+  const body = await data
+    .clone()
+    .json()
+    .catch(() => null);
+  return !!body?.message?.includes("still being committed");
 };
 
 export const uploadFile = async (
@@ -346,7 +365,17 @@ export const uploadFile = async (
       uploadId,
     } as const;
 
-    await onCreate(payload);
+    // Committing sends the staged parts to Telegram. The server carries on after
+    // answering "still being committed", so asking again joins that run.
+    for (;;) {
+      try {
+        await onCreate(payload);
+        break;
+      } catch (error) {
+        if (signal.aborted || !(await isStillCommitting(error))) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    }
     await fetchClient.DELETE("/uploads/{id}", {
       params: {
         path: {

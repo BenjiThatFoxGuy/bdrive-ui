@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Two quick merges must not finish out of order and publish the older UI.
+concurrency:
+  group: ui-release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest

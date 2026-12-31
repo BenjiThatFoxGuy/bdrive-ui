@@ -63,7 +63,7 @@ async function fetchServerThumbnailSettings(): Promise<ServerSettingsResult> {
 
 async function saveServerThumbnailSettings(settings: Settings): Promise<void> {
   try {
-    await fetch("/api/settings/thumbnail", {
+    const response = await fetch("/api/settings/thumbnail", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -72,6 +72,13 @@ async function saveServerThumbnailSettings(settings: Settings): Promise<void> {
         resizerQuality: 80,
       }),
     });
+    // 403 means this user is not an admin: their value stays local, quietly.
+    if (!response.ok && response.status !== 403) {
+      const { default: toast } = await import("react-hot-toast");
+      toast.error("Could not save the resizer setting on the server", {
+        id: "resizer-setting",
+      });
+    }
   } catch {
     // silently fail - localStorage still has the value
   }
