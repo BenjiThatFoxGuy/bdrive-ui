@@ -30,7 +30,7 @@ export const ActivityPanel = memo(() => {
           isIconOnly
           variant="text"
           size="md"
-          className="relative text-on-surface-variant"
+          className="relative text-on-surface-variant !overflow-visible"
           aria-label="Activity monitor"
         >
           <svg

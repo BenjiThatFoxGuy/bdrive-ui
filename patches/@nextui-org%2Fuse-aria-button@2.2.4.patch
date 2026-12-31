@@ -1,0 +1,76 @@
+diff --git a/dist/index.js b/dist/index.js
+index 6d1a0f84d1c8c84dde7960952ea75e4a7c2fdf72..e032a7ce24db4a0c7a8c78148c1f06fdd3e7fd9f 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -62,7 +62,6 @@ function useAriaButton(props, ref) {
+       rel: elementType === "a" ? rel : void 0
+     };
+   }
+-  let isMobile = (0, import_utils.isIOS)() || (0, import_utils.isAndroid)();
+   if (deprecatedOnClick && typeof deprecatedOnClick === "function") {
+     (0, import_shared_utils.warn)(
+       "onClick is deprecated, please use onPress instead. See: https://github.com/nextui-org/nextui/issues/4292",
+@@ -70,9 +69,6 @@ function useAriaButton(props, ref) {
+     );
+   }
+   const handlePress = (e) => {
+-    if (isMobile) {
+-      deprecatedOnClick == null ? void 0 : deprecatedOnClick(e);
+-    }
+     onPress == null ? void 0 : onPress(e);
+   };
+   let { pressProps, isPressed } = (0, import_interactions.usePress)({
+@@ -102,9 +98,8 @@ function useAriaButton(props, ref) {
+       "aria-controls": props["aria-controls"],
+       "aria-pressed": props["aria-pressed"],
+       onClick: (e) => {
+-        if (type === "button" && isMobile) {
+-          return;
+-        }
++        // Always hand onClick the real click event: a PressEvent has no
++        // currentTarget, which broke every dropdown trigger on phones.
+         deprecatedOnClick == null ? void 0 : deprecatedOnClick(e);
+       }
+     })
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 7344389b601230da1392edf9c68a412d2511c629..63b7e7a8ec422d40e410a3f8eeed482824b13eca 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1,6 +1,6 @@
+ // src/index.ts
+ import { warn } from "@nextui-org/shared-utils";
+-import { filterDOMProps, isAndroid, isIOS, mergeProps } from "@react-aria/utils";
++import { filterDOMProps, mergeProps } from "@react-aria/utils";
+ import { useFocusable } from "@react-aria/focus";
+ import { usePress } from "@react-aria/interactions";
+ function useAriaButton(props, ref) {
+@@ -38,7 +38,6 @@ function useAriaButton(props, ref) {
+       rel: elementType === "a" ? rel : void 0
+     };
+   }
+-  let isMobile = isIOS() || isAndroid();
+   if (deprecatedOnClick && typeof deprecatedOnClick === "function") {
+     warn(
+       "onClick is deprecated, please use onPress instead. See: https://github.com/nextui-org/nextui/issues/4292",
+@@ -46,9 +45,6 @@ function useAriaButton(props, ref) {
+     );
+   }
+   const handlePress = (e) => {
+-    if (isMobile) {
+-      deprecatedOnClick == null ? void 0 : deprecatedOnClick(e);
+-    }
+     onPress == null ? void 0 : onPress(e);
+   };
+   let { pressProps, isPressed } = usePress({
+@@ -78,9 +74,8 @@ function useAriaButton(props, ref) {
+       "aria-controls": props["aria-controls"],
+       "aria-pressed": props["aria-pressed"],
+       onClick: (e) => {
+-        if (type === "button" && isMobile) {
+-          return;
+-        }
++        // Always hand onClick the real click event: a PressEvent has no
++        // currentTarget, which broke every dropdown trigger on phones.
+         deprecatedOnClick == null ? void 0 : deprecatedOnClick(e);
+       }
+     })
