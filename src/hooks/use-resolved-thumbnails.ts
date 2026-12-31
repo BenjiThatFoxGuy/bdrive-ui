@@ -6,7 +6,7 @@
 import { type QueueTaskState, runBounded } from "@/utils/run-bounded";
 import { hasEnclosedTransparency } from "@/utils/transparent-interior";
 import type { FileData } from "@tw-material/file-browser";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import toast from "react-hot-toast";
 
 const MAX_RETRIES = 2;
@@ -167,7 +167,12 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
   files: T | undefined,
   enabled = true,
 ): T | undefined {
-  const [, setRevision] = useState(0);
+  const [revision, setRevision] = useState(0);
+
+  // Leaving grid view is what re-arms the thumbnails that failed.
+  useEffect(() => {
+    if (!enabled) failed.clear();
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled || !files) return;
@@ -211,25 +216,27 @@ export function useResolvedThumbnails<T extends (FileData | null)[]>(
     return () => {
       cancelled = true;
       controller.abort();
-      // Clear the failed set on cleanup so navigating away and back retries.
-      failed.clear();
     };
   }, [files, enabled]);
 
-  if (!files) return files;
-
-  return files.map((file) => {
-    if (!file?.thumbnailUrl) return file;
-    if (!enabled) {
-      return { ...file, thumbnailUrl: "", thumbnailBackground: "surface" } as T[number];
-    }
-    const probe = resolved.get(file.thumbnailUrl);
-    if (probe) {
+  // A stable result: a new array on every render makes the file browser
+  // rebuild its whole list.
+  return useMemo(() => {
+    if (!files) return files;
+    return files.map((file) => {
+      if (!file?.thumbnailUrl) return file;
+      const probe = enabled ? resolved.get(file.thumbnailUrl) : undefined;
+      if (probe) {
+        return {
+          ...file,
+          thumbnailBackground: probe.whiteBackground ? "white" : "surface",
+        } as T[number];
+      }
       return {
         ...file,
-        thumbnailBackground: probe.whiteBackground ? "white" : "surface",
+        thumbnailUrl: "",
+        thumbnailBackground: "surface",
       } as T[number];
-    }
-    return { ...file, thumbnailUrl: "", thumbnailBackground: "surface" } as T[number];
-  }) as T;
+    }) as T;
+  }, [files, enabled, revision]);
 }

@@ -130,7 +130,10 @@ export const ActivityPanel = memo(() => {
             {snapshot.connections.map((c) => (
               <div
                 key={c.botId ?? "user"}
-                className="flex justify-between gap-2 text-xs shrink-0"
+                className={clsx(
+                  "flex justify-between gap-x-2 text-xs shrink-0",
+                  c.state === "failed" && "flex-col",
+                )}
               >
                 <span className="truncate">
                   {c.botId
@@ -141,10 +144,9 @@ export const ActivityPanel = memo(() => {
                 </span>
                 <span
                   className={clsx(
-                    "shrink-0 text-right",
                     c.state === "failed"
-                      ? "text-error"
-                      : "text-on-surface-variant",
+                      ? "text-error [overflow-wrap:anywhere]"
+                      : "shrink-0 text-on-surface-variant",
                   )}
                 >
                   {c.state === "failed"

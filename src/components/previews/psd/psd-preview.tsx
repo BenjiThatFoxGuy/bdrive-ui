@@ -341,7 +341,7 @@ function PsdPreview({ assetUrl, size, fileId }: PsdPreviewProps) {
           )}
         >
           <PsdLayersPanel
-            tree={useServer ? serverTree ?? [] : doc.tree.toReversed()}
+            tree={useServer ? serverTree ?? [] : [...doc.tree].reverse()}
             visible={useServer ? serverVisibility : visible}
             unsupportedBlends={useServer ? [] : parsed?.unsupportedBlends ?? []}
             isLoading={useServer ? loadingServerMeta : isLoadingLayers}

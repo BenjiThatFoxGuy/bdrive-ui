@@ -39,6 +39,14 @@ import { useOpenFileTabs } from "./use-file-tabs";
 
 const DOWNLOAD_QUEUE_TOAST_ID = "file-download-queue";
 
+async function preloadResult(response: Response) {
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(body?.error ?? `server answered ${response.status}`);
+  }
+  return body as { queued: number };
+}
+
 function startDownloadQueue(urls: string[]) {
   if (urls.length === 0) return;
   const cancelHandle = { cancel: () => {} };
@@ -49,7 +57,7 @@ function startDownloadQueue(urls: string[]) {
           "div",
           {
             className:
-              "flex items-center gap-3 rounded-md border border-border bg-background px-4 py-3 text-sm text-foreground shadow-lg",
+              "flex items-center gap-3 rounded-md border border-outline-variant bg-surface-container px-4 py-3 text-sm text-on-surface shadow-lg",
           },
           createElement(
             "span",
@@ -61,7 +69,7 @@ function startDownloadQueue(urls: string[]) {
                 "button",
                 {
                   type: "button",
-                  className: "rounded px-2 py-1 font-medium text-primary hover:bg-muted",
+                  className: "rounded px-2 py-1 font-medium text-primary hover:bg-on-surface/10",
                   onClick: () => cancelHandle.cancel(),
                 },
                 "Cancel queued",
@@ -370,9 +378,15 @@ export const useFileAction = (
           const files = selectedFilesForAction.map((f) => ({
             id: f.id,
             name: f.name,
-            encrypted: (f as any).encrypted ?? false,
+            encrypted: (f as any).isEncrypted ?? false,
           }));
-          const encrypt = files.length === 1 && !files[0]!.encrypted;
+          if (files.some((f) => f.encrypted !== files[0]!.encrypted)) {
+            toast.error(
+              "Select only encrypted or only unencrypted files at a time",
+            );
+            break;
+          }
+          const encrypt = !files[0]?.encrypted;
           const mode = encrypt ? "encrypt" : "decrypt";
           const toastId = "transform-files";
           let done = 0;
@@ -482,8 +496,8 @@ export const useFileAction = (
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ fileIds: plainFileIds }),
               })
-                .then((r) => r.json())
-                .then((r: { queued: number }) => {
+                .then(preloadResult)
+                .then((r) => {
                   totalQueued += r.queued;
                 }),
             );
@@ -495,8 +509,8 @@ export const useFileAction = (
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ folderId }),
               })
-                .then((r) => r.json())
-                .then((r: { queued: number }) => {
+                .then(preloadResult)
+                .then((r) => {
                   totalQueued += r.queued;
                 }),
             );
@@ -509,6 +523,8 @@ export const useFileAction = (
             } else {
               toast.success("All selected files are already cached");
             }
+          }).catch((error: Error) => {
+            toast.error(`Preload failed: ${error.message}`);
           });
           break;
         }

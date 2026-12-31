@@ -161,6 +161,11 @@ export const uploadChunk = <T extends {}>(
       event.lengthComputable && onProgress((event.loaded / event.total) * 100);
 
     xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300 || !xhr.response) {
+        const reason = (xhr.response as { message?: string } | null)?.message;
+        reject(new Error(reason ?? `upload failed (${xhr.status})`));
+        return;
+      }
       onProgress(100);
       resolve(xhr.response as T);
     };
