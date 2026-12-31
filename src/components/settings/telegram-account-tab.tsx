@@ -52,11 +52,14 @@ export const TelegramAccountTab = memo(() => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(next),
       });
+      if (response.status === 403) {
+        throw new Error("Only an admin can change this");
+      }
       if (!response.ok) throw new Error("Could not save server settings");
       setSettings(next);
       toast.success("Server settings saved");
-    } catch {
-      toast.error("Could not save server settings");
+    } catch (error) {
+      toast.error((error as Error).message);
     } finally {
       setSaving(false);
     }

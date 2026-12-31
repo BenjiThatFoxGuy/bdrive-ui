@@ -16,10 +16,10 @@ export const InfoTab = memo(() => {
     setClearing(endpoint);
     try {
       const res = await fetch(`/api/settings/cache/${endpoint}/clear`, { method: "POST" });
-      if (!res.ok) throw new Error("failed");
+      if (!res.ok) throw new Error(res.status === 403 ? "admins only" : "failed");
       toast.success(`${label} cleared`);
-    } catch {
-      toast.error(`Could not clear ${label}`);
+    } catch (error) {
+      toast.error(`Could not clear ${label}: ${(error as Error).message}`);
     } finally {
       setClearing(null);
     }
