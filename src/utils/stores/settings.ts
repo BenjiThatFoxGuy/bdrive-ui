@@ -1,4 +1,3 @@
-import toast from "react-hot-toast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
@@ -75,6 +74,7 @@ async function saveServerThumbnailSettings(settings: Settings): Promise<void> {
     });
     // 403 means this user is not an admin: their value stays local, quietly.
     if (!response.ok && response.status !== 403) {
+      const { default: toast } = await import("react-hot-toast");
       toast.error("Could not save the resizer setting on the server", {
         id: "resizer-setting",
       });
