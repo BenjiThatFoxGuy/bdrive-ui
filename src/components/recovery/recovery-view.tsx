@@ -208,12 +208,17 @@ export const RecoveryView = memo(() => {
   const handleRetry = useCallback(
     async (uploadId: string) => {
       try {
-        await retryUpload(uploadId);
-        toast.success("Retry queued");
+        const { status } = await retryUpload(uploadId);
+        toast.success(
+          status === "completed"
+            ? "Recovered into your drive"
+            : "Still sending to Telegram; it will finish on its own",
+        );
         refresh();
-      } catch {
+      } catch (error) {
+        const reason = error instanceof Error ? error.message.trim() : "";
         toast.error(
-          "Retry could not be queued. This did not delete staged data; use Download for manual recovery if retry remains unavailable.",
+          `Retry failed${reason ? `: ${reason}` : ""}. Staged data was not deleted.`,
         );
       }
     },
@@ -236,7 +241,7 @@ export const RecoveryView = memo(() => {
     }
     setBulkAction(null);
     setSelectedIds(new Set());
-    const message = `Retry queued for ${succeeded}/${ids.length}${failed ? ` · ${failed} failed` : ""}`;
+    const message = `Retried ${succeeded}/${ids.length}${failed ? ` · ${failed} failed` : ""}`;
     if (failed > 0) toast.error(message);
     else toast.success(message);
     refresh();

@@ -175,6 +175,11 @@ export const uploadChunk = <T extends {}>(
   });
 };
 
+const isStillCommitting = (error: unknown) =>
+  (error as { message?: string } | null)?.message?.includes(
+    "still being committed",
+  ) ?? false;
+
 export const uploadFile = async (
   file: File,
   path: string,
@@ -346,7 +351,17 @@ export const uploadFile = async (
       uploadId,
     } as const;
 
-    await onCreate(payload);
+    // Committing sends the staged parts to Telegram. The server carries on after
+    // answering "still being committed", so asking again joins that run.
+    for (;;) {
+      try {
+        await onCreate(payload);
+        break;
+      } catch (error) {
+        if (signal.aborted || !isStillCommitting(error)) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    }
     await fetchClient.DELETE("/uploads/{id}", {
       params: {
         path: {

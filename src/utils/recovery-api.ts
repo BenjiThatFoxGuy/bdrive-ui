@@ -44,7 +44,9 @@ export function downloadStagedUrl(uploadId: string): string {
   return `/api/uploads/recovery/${encodeURIComponent(uploadId)}/download`;
 }
 
-export async function retryUpload(uploadId: string): Promise<StuckSession> {
+export async function retryUpload(
+  uploadId: string,
+): Promise<{ status: "completed" | "pending" }> {
   return jsonOrThrow(
     await fetch(`/api/uploads/recovery/${encodeURIComponent(uploadId)}/retry`, {
       method: "POST",

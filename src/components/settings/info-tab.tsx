@@ -126,30 +126,6 @@ export const InfoTab = memo(() => {
               </Button>
             </div>
           </div>
-          <div className="border-t border-outline-variant/30 pt-4">
-            <p className="text-sm font-medium mb-2">Upload Staging Cache</p>
-            <p className="text-xs text-on-surface-variant mb-3">
-              Staged upload data awaiting materialisation. Only clear if uploads are stuck and you have confirmed the data is not needed.
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outlined"
-                size="sm"
-                isDisabled={clearing !== null}
-                onPress={() => clearCache("staging-memory", "Staging memory cache")}
-              >
-                {clearing === "staging-memory" ? "Clearing..." : "Clear Memory"}
-              </Button>
-              <Button
-                variant="outlined"
-                size="sm"
-                isDisabled={clearing !== null}
-                onPress={() => clearCache("staging-disk", "Staging disk cache")}
-              >
-                {clearing === "staging-disk" ? "Clearing..." : "Clear Disk"}
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
