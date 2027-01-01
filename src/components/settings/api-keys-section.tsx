@@ -71,8 +71,10 @@ export const APIKeysSection = () => {
       <div className="mb-6">
         <h3 className="text-xl font-semibold mb-1">API Keys</h3>
         <p className="text-sm text-on-surface-variant">
-          Full-access credentials. Use a key anywhere you would send an access_token.
-          Each key is shown only once; anyone who has one can access your account.
+          Use a key in place of a session access_token (rclone, OpenList and so on);
+          compatibility is best effort. Keys are shown only once and give full access to your
+          account. Unlike session tokens they are stable and do not expire, so revoke any you
+          think has leaked. Logging out of the session that created a key also revokes it.
         </p>
       </div>
 
