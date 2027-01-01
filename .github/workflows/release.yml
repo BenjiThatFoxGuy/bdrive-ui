@@ -3,6 +3,14 @@ name: Build and Release
 on:
   push:
     branches: ["main"]
+    # Repo metadata changes nothing in the build. Tag pushes are never path filtered.
+    paths-ignore:
+      - '**.md'
+      - LICENSE
+      - .gitignore
+      - '.claude/**'
+      - '.vscode/**'
+      - '.github/ISSUE_TEMPLATE/**'
 
   workflow_dispatch:
 
