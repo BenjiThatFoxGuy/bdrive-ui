@@ -71,7 +71,16 @@ export const APIKeysSection = () => {
       <div className="mb-6">
         <h3 className="text-xl font-semibold mb-1">API Keys</h3>
         <p className="text-sm text-on-surface-variant">
-          Use a key in place of a session access_token (bclone, OpenList and so on);
+          Use a key in place of a session access_token (
+          <a
+            href="https://github.com/BenjiThatFoxGuy/bclone"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline decoration-2 underline-offset-4"
+          >
+            bclone
+          </a>
+          , OpenList and so on);
           compatibility is best effort, and only bclone is guaranteed to be fully compatible. Keys are shown only once and give full access to your
           account. Unlike session tokens they are stable and do not expire, so revoke any you
           think has leaked. Logging out of the session that created a key also revokes it.
