@@ -76,8 +76,8 @@
     "vite-tsconfig-paths": "^5.1.4"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "bun scripts/fetch-pdfjs.ts && vite dev",
+    "build": "bun scripts/fetch-pdfjs.ts && vite build",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "preview": "vite preview ",
