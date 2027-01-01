@@ -7,6 +7,13 @@ import IcRoundDns from "~icons/ic/round-dns";
 import clsx from "clsx";
 import { scrollbarClasses } from "@/utils/classes";
 
+// Releases report their tag; other builds report git describe output, e.g. 1.14.1-5-g3a95d8a.
+const serverVersionUrl = (version: string) => {
+  const commit = /-g([0-9a-f]+)$/.exec(version)?.[1];
+  const path = commit ? `commit/${commit}` : `releases/tag/${version}`;
+  return `https://github.com/BenjiThatFoxGuy/bdrive/${path}`;
+};
+
 export const InfoTab = memo(() => {
   const { data: version } = $api.useQuery("get", "/version");
   const uiVersion = import.meta.env.UI_VERSION || "development";
@@ -72,14 +79,14 @@ export const InfoTab = memo(() => {
                     <span className="text-sm font-medium text-on-surface-variant capitalize">
                       {key}
                     </span>
-                    {key === "version" && val ? (
+                    {key === "version" && val && val !== "development" ? (
                       <a
-                        href={`https://github.com/BenjiThatFoxGuy/bdrive/commit/${val}`}
+                        href={serverVersionUrl(val as string)}
                         rel="noopener noreferrer"
                         target="_blank"
                         className="text-base font-semibold text-primary hover:underline decoration-2 underline-offset-4"
                       >
-                        {(val as string).substring(0, 7)}
+                        {val as string}
                       </a>
                     ) : (
                       <span className="text-base font-semibold">
