@@ -12,6 +12,9 @@
 /build
 /dist
 
+# fetched by scripts/fetch-pdfjs.ts
+/public/pdfjs
+
 # misc
 .DS_Store
 *.pem
